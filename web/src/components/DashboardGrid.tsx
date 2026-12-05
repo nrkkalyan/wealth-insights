@@ -1,0 +1,76 @@
+import { Button, Center, Stack, Text, Title } from '@mantine/core';
+import { IconLayoutGridAdd } from '@tabler/icons-react';
+import { useMemo } from 'react';
+import ReactGridLayout, { useContainerWidth, verticalCompactor, type Layout } from 'react-grid-layout';
+import { useCurrentDashboard, useDashboardStore } from '../state/dashboardStore';
+import { useUiStore } from '../state/uiStore';
+import { getWidget } from '../widgets/registry';
+import { WidgetCard } from './WidgetCard';
+
+export function DashboardGrid() {
+  const dashboard = useCurrentDashboard();
+  const updateLayout = useDashboardStore((s) => s.updateLayout);
+  const setCatalogOpen = useUiStore((s) => s.setCatalogOpen);
+  const { width, containerRef, mounted } = useContainerWidth();
+
+  // Merge saved positions with each widget's minimum size.
+  const layout: Layout = useMemo(
+    () =>
+      dashboard.layout.map((item) => {
+        const widgetId = dashboard.widgets.find((w) => w.instanceId === item.i)?.widgetId;
+        const size = widgetId ? getWidget(widgetId)?.size : undefined;
+        return { ...item, minW: size?.minW, minH: size?.minH };
+      }),
+    [dashboard],
+  );
+
+  if (dashboard.widgets.length === 0) {
+    return (
+      <Center mih="60vh">
+        <Stack align="center" gap="xs">
+          <IconLayoutGridAdd size={40} stroke={1.4} color="#868e96" />
+          <Title order={4}>Your dashboard is empty</Title>
+          <Text c="dimmed" size="sm">
+            Add widgets for the customers, accounts, portfolios, holdings or instruments you want to follow.
+          </Text>
+          <Button mt="sm" onClick={() => setCatalogOpen(true)}>
+            Add widget
+          </Button>
+        </Stack>
+      </Center>
+    );
+  }
+
+  return (
+    <div ref={containerRef}>
+      {mounted && (
+        <ReactGridLayout
+          width={width}
+          layout={layout}
+          gridConfig={{ cols: 12, rowHeight: 40, margin: [16, 16], containerPadding: [0, 0] }}
+          dragConfig={{ enabled: true, handle: '.widget-drag-handle' }}
+          resizeConfig={{ enabled: true, handles: ['se'] }}
+          compactor={verticalCompactor}
+          onLayoutChange={(next) => updateLayout(next)}
+        >
+          {dashboard.widgets.map(({ instanceId, widgetId }) => {
+            const def = getWidget(widgetId);
+            return (
+              <div key={instanceId}>
+                {def ? (
+                  <WidgetCard instanceId={instanceId} def={def} />
+                ) : (
+                  <div className="widget-card">
+                    <Text p="md" size="sm" c="dimmed">
+                      This widget is no longer available.
+                    </Text>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </ReactGridLayout>
+      )}
+    </div>
+  );
+}

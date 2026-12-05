@@ -1,0 +1,239 @@
+body {
+  background: #f4f5f7;
+  color: #191919;
+}
+
+.main {
+  background: #f4f5f7;
+  min-height: 100vh;
+}
+
+.user-button {
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.user-button:hover {
+  background: #f1f3f5;
+}
+
+/* ---------- widget frame ---------- */
+.widget-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #e3e5e8;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: box-shadow 120ms ease;
+}
+.widget-card:hover {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+.widget-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 4px 10px;
+  min-height: 40px;
+}
+.widget-drag-handle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  cursor: grab;
+  user-select: none;
+}
+.widget-drag-handle:active {
+  cursor: grabbing;
+}
+.widget-drag-handle .grip {
+  color: #adb5bd;
+  flex-shrink: 0;
+}
+.widget-card:hover .widget-drag-handle .grip {
+  color: #495057;
+}
+.widget-body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 12px 12px;
+}
+.widget-card[data-visual='table'] .widget-body {
+  padding: 0 0 4px;
+}
+.entity-badge {
+  color: #666;
+}
+
+/* ---------- grid ---------- */
+.react-grid-item.react-grid-placeholder {
+  background: #257de0;
+  opacity: 0.12;
+  border-radius: 10px;
+}
+.react-grid-item.resizing,
+.react-grid-item.react-draggable-dragging {
+  z-index: 3;
+}
+.react-grid-item.react-draggable-dragging .widget-card {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+/* ---------- KPI ---------- */
+.kpi {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 3px solid transparent;
+}
+.kpi-value {
+  font-size: 34px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.kpi-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* ---------- donut ---------- */
+.donut {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+.donut-chart {
+  position: relative;
+  flex: 0 1 auto;
+  height: 100%;
+  aspect-ratio: 1;
+  min-width: 120px;
+}
+.donut-total {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.recharts-wrapper:focus,
+.recharts-surface:focus,
+.recharts-sector:focus,
+.recharts-rectangle:focus {
+  outline: none;
+}
+.donut-legend {
+  flex: 0 1 260px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.legend-row {
+  display: grid;
+  grid-template-columns: 10px 1fr auto 34px;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 4px;
+  border-radius: 4px;
+}
+.legend-row:not(:disabled):hover {
+  background: #f1f3f5;
+}
+.legend-row .swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.legend-value,
+.legend-share {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- tables ---------- */
+.data-table {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.data-table-scroll {
+  flex: 1;
+  min-height: 0;
+}
+.data-table td {
+  font-variant-numeric: tabular-nums;
+}
+.data-table td.pos {
+  color: #006c10;
+}
+.data-table td.neg {
+  color: #c92a2a;
+}
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 12px;
+  color: #495057;
+}
+.th-sort svg {
+  opacity: 0.35;
+}
+.th-sort[data-active='true'] svg,
+.th-sort:hover svg {
+  opacity: 1;
+}
+
+/* ---------- maximized ---------- */
+.maximized {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f4f5f7;
+}
+.maximized-header {
+  padding: 16px 24px;
+  background: #fff;
+  border-bottom: 1px solid #e3e5e8;
+}
+.maximized-visual {
+  height: 42vh;
+  margin: 16px 24px 0;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e3e5e8;
+  border-radius: 10px;
+}
+.maximized-visual.is-kpi {
+  height: auto;
+  padding: 24px;
+}
+.maximized-records {
+  flex: 1;
+  min-height: 0;
+  margin: 16px 24px 24px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e3e5e8;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+}

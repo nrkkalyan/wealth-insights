@@ -14,6 +14,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,8 +67,15 @@ public class WidgetService {
      */
     public WidgetData run(String dataKind, String dataQuery, String valueFormat, List<ColumnSpec> columns,
                           ColumnSpec.Link rowLink, List<StatusBand> bands, MapSqlParameterSource params) {
+        return run(jdbc, dataKind, dataQuery, valueFormat, columns, rowLink, bands, params);
+    }
+
+    /** As above, on the given connection settings (the widget editor caps rows and time for SQL being written). */
+    public static WidgetData run(NamedParameterJdbcOperations jdbc, String dataKind, String dataQuery,
+                                 String valueFormat, List<ColumnSpec> columns, ColumnSpec.Link rowLink,
+                                 List<StatusBand> bands, MapSqlParameterSource params) {
         return switch (dataKind) {
-            case "kpi" -> kpi(dataQuery, valueFormat, bands, params);
+            case "kpi" -> kpi(jdbc, dataQuery, valueFormat, bands, params);
             case "category" -> new WidgetData.Category(jdbc.query(dataQuery, params, ITEM), valueFormat);
             case "series" -> new WidgetData.Series(jdbc.query(dataQuery, params, ITEM), valueFormat);
             case "table" -> new WidgetData.Table(columns, jdbc.query(dataQuery, params, RECORD), rowLink);
@@ -85,7 +93,7 @@ public class WidgetService {
                 catalog.rowLink(def.detailColumnSet()));
     }
 
-    private WidgetData.Kpi kpi(String dataQuery, String valueFormat, List<StatusBand> bands,
+    private static WidgetData.Kpi kpi(NamedParameterJdbcOperations jdbc, String dataQuery, String valueFormat, List<StatusBand> bands,
                                MapSqlParameterSource params) {
         record Result(long value, String caption) {}
         Result r = jdbc.query(dataQuery, params, (ResultSet rs) -> {
@@ -133,7 +141,7 @@ public class WidgetService {
         return v;
     }
 
-    static long toLong(Object v) {
+    public static long toLong(Object v) {
         if (v == null) return 0;
         if (v instanceof BigDecimal bd) return bd.setScale(0, RoundingMode.HALF_UP).longValueExact();
         if (v instanceof Double || v instanceof Float) return Math.round(((Number) v).doubleValue());

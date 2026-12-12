@@ -3,6 +3,7 @@ import { formatValue } from '../../lib/format';
 import type { ValueFormat } from '../../widgets/types';
 
 interface Props {
+  id: string;
   active?: boolean;
   label?: string | number;
   value?: number;
@@ -12,10 +13,10 @@ interface Props {
   hint?: string;
 }
 
-export function ChartTooltip({ active, label, value, color, format, share, hint }: Props) {
+export function ChartTooltip({ id, active, label, value, color, format, share, hint }: Props) {
   if (!active || value === undefined) return null;
   return (
-    <Paper shadow="md" p="xs" radius="sm" withBorder style={{ pointerEvents: 'none' }}>
+    <Paper id={id} shadow="md" p="xs" radius="sm" withBorder bg="white" style={{ pointerEvents: 'none' }}>
       <Text size="xs" c="dimmed" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         {color && <span style={{ width: 8, height: 8, borderRadius: 2, background: color, display: 'inline-block' }} />}
         {label}

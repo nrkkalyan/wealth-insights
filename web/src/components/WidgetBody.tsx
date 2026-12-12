@@ -8,26 +8,28 @@ import { TrendLineChart } from './charts/TrendLineChart';
 import { DataTable } from './DataTable';
 
 interface Props {
+  /** Start of every element id in the body; the same widget can be drawn twice on a page (card and maximized). */
+  idPrefix: string;
   def: WidgetDefinition;
   large?: boolean;
   onSelect?: (category: string) => void;
 }
 
 /** Loads a widget's data and draws it with the matching visual. */
-export function WidgetBody({ def, large, onSelect }: Props) {
+export function WidgetBody({ idPrefix, def, large, onSelect }: Props) {
   const { data, isPending, isError, refetch } = useWidgetData(def.id);
 
   if (isPending) {
     return (
-      <Center h="100%">
+      <Center id={`${idPrefix}-loading`} h="100%">
         <Loader size="sm" type="dots" />
       </Center>
     );
   }
   if (isError) {
     return (
-      <Center h="100%">
-        <Stack gap={4} align="center">
+      <Center id={`${idPrefix}-error`} h="100%">
+        <Stack id={`${idPrefix}-error-message`} gap={4} align="center">
           <Text size="sm" c="dimmed">
             Could not load this widget.
           </Text>
@@ -39,16 +41,18 @@ export function WidgetBody({ def, large, onSelect }: Props) {
     );
   }
 
-  return <WidgetVisual visual={def.visual} data={data} large={large} onSelect={onSelect} />;
+  return <WidgetVisual idPrefix={idPrefix} visual={def.visual} data={data} large={large} onSelect={onSelect} />;
 }
 
 /** Draws widget data with the matching visual. Also used by the widget builder's preview. */
 export function WidgetVisual({
+  idPrefix,
   visual,
   data,
   large,
   onSelect,
 }: {
+  idPrefix: string;
   visual: Visual;
   data: WidgetData;
   large?: boolean;
@@ -56,16 +60,22 @@ export function WidgetVisual({
 }) {
   switch (data.kind) {
     case 'kpi':
-      return <KpiTile {...data} large={large} />;
+      return <KpiTile idPrefix={idPrefix} {...data} large={large} />;
     case 'category':
       return visual === 'donut' ? (
-        <DonutChart items={data.items} format={data.format} onSelect={onSelect} />
+        <DonutChart idPrefix={idPrefix} items={data.items} format={data.format} onSelect={onSelect} />
       ) : (
-        <CategoryBarChart items={data.items} format={data.format} horizontal={visual === 'hbar'} onSelect={onSelect} />
+        <CategoryBarChart
+          idPrefix={idPrefix}
+          items={data.items}
+          format={data.format}
+          horizontal={visual === 'hbar'}
+          onSelect={onSelect}
+        />
       );
     case 'series':
-      return <TrendLineChart points={data.points} format={data.format} />;
+      return <TrendLineChart idPrefix={idPrefix} points={data.points} format={data.format} />;
     case 'table':
-      return <DataTable columns={data.columns} rows={data.rows} rowLink={data.rowLink} />;
+      return <DataTable idPrefix={idPrefix} columns={data.columns} rows={data.rows} rowLink={data.rowLink} />;
   }
 }

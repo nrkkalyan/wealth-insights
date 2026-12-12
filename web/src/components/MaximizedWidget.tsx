@@ -16,6 +16,7 @@ export function MaximizedWidget() {
 
   return (
     <Modal
+      id="maximized-modal"
       opened={!!def}
       onClose={() => maximize(null)}
       closeOnEscape={!recordOpen}
@@ -36,12 +37,12 @@ function MaximizedContent({ def, onClose }: { def: WidgetDefinition; onClose: ()
   const isTable = def.visual === 'table';
 
   return (
-    <div className="maximized">
-      <Group justify="space-between" className="maximized-header">
-        <Stack gap={2}>
-          <Group gap="xs">
+    <div id="maximized" className="maximized">
+      <Group id="maximized-header" justify="space-between" className="maximized-header">
+        <Stack id="maximized-heading" gap={2}>
+          <Group id="maximized-title" gap="xs">
             <Title order={3}>{def.title}</Title>
-            <Badge size="sm" variant="default" tt="none">
+            <Badge id="maximized-entity" size="sm" variant="default" tt="none">
               {def.entity}
             </Badge>
           </Group>
@@ -53,16 +54,17 @@ function MaximizedContent({ def, onClose }: { def: WidgetDefinition; onClose: ()
       </Group>
 
       {!isTable && (
-        <div className={`maximized-visual ${def.visual === 'kpi' ? 'is-kpi' : ''}`}>
-          <WidgetBody def={def} large onSelect={setCategory} />
+        <div id="maximized-visual" className={`maximized-visual ${def.visual === 'kpi' ? 'is-kpi' : ''}`}>
+          <WidgetBody idPrefix="maximized-visual" def={def} large onSelect={setCategory} />
         </div>
       )}
 
-      <div className="maximized-records">
-        <Group gap="xs" mb="xs">
+      <div id="maximized-records" className="maximized-records">
+        <Group id="maximized-records-header" gap="xs" mb="xs">
           <Title order={5}>Records</Title>
           {category ? (
             <Badge
+              id="maximized-category"
               variant="light"
               tt="none"
               rightSection={<CloseButton size="xs" aria-label="Clear filter" onClick={() => setCategory(undefined)} />}
@@ -80,11 +82,19 @@ function MaximizedContent({ def, onClose }: { def: WidgetDefinition; onClose: ()
           )}
         </Group>
         {isPending || !data ? (
-          <Center h={160}>
+          <Center id="maximized-records-loading" h={160}>
             <Loader size="sm" type="dots" />
           </Center>
         ) : (
-          <DataTable key={category ?? 'all'} columns={data.columns} rows={data.rows} rowLink={data.rowLink} interactive pageSize={20} />
+          <DataTable
+            idPrefix="maximized-records"
+            key={category ?? 'all'}
+            columns={data.columns}
+            rows={data.rows}
+            rowLink={data.rowLink}
+            interactive
+            pageSize={20}
+          />
         )}
       </div>
     </div>

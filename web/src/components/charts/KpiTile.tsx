@@ -5,6 +5,8 @@ import type { Status, ValueFormat } from '../../widgets/types';
 import { INK, STATUS } from './palette';
 
 interface Props {
+  /** Start of every element id in the tile; a tile can be on a page more than once. */
+  idPrefix: string;
   value: number;
   format: ValueFormat;
   caption?: string;
@@ -16,14 +18,19 @@ interface Props {
 const STATUS_ICON = { good: IconCircleCheck, warning: IconAlertTriangle, critical: IconAlertOctagon };
 
 /** Single headline number. Status is shown as icon + label + color, never color alone. */
-export function KpiTile({ value, format, caption, status, statusLabel, large }: Props) {
+export function KpiTile({ idPrefix, value, format, caption, status, statusLabel, large }: Props) {
   const Icon = status ? STATUS_ICON[status] : null;
   return (
-    <div className="kpi" style={status ? { borderLeftColor: STATUS[status] } : undefined} data-status={status}>
+    <div
+      id={`${idPrefix}-kpi`}
+      className="kpi"
+      style={status ? { borderLeftColor: STATUS[status] } : undefined}
+      data-status={status}
+    >
       <Text className="kpi-value" fw={650} style={{ fontSize: large ? 56 : undefined }}>
         {formatValue(value, format, !large)}
       </Text>
-      <div className="kpi-meta">
+      <div id={`${idPrefix}-kpi-meta`} className="kpi-meta">
         {caption && (
           <Text size="xs" c="dimmed" truncate>
             {caption}
@@ -31,6 +38,7 @@ export function KpiTile({ value, format, caption, status, statusLabel, large }: 
         )}
         {status && Icon && (
           <Badge
+            id={`${idPrefix}-kpi-status`}
             size="sm"
             variant="light"
             radius="sm"

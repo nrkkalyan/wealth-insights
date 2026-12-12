@@ -162,6 +162,10 @@ body {
   justify-content: center;
   pointer-events: none;
 }
+/* Chart tooltips sit above everything in the chart, such as the donut's centre total. */
+.recharts-tooltip-wrapper {
+  z-index: 2;
+}
 .recharts-wrapper:focus,
 .recharts-surface:focus,
 .recharts-sector:focus,
@@ -280,6 +284,19 @@ body {
   font-size: 11px;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* ---------- widget editor ---------- */
+.editor-sql {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.editor-column {
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  padding: 8px 10px;
 }
 
 /* Tables whose rows open a record (customers): the whole row is the link. */

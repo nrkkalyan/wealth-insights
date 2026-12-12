@@ -1,0 +1,215 @@
+package com.omega.insights;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Arrays;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+
+/** The widget editor changes seeded widgets, so it gets a database of its own. */
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:omega-editor-test;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
+class WidgetEditorTests {
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    ObjectMapper json;
+
+    private ObjectNode widget(String id) throws Exception {
+        String body = mvc.perform(get("/api/widget-editor/widgets/" + id)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return (ObjectNode) json.readTree(body);
+    }
+
+    private ResultActions send(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder req,
+                               ObjectNode body) throws Exception {
+        return mvc.perform(req.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
+    }
+
+    @Test
+    void offersOptionsAndReadsAWidgetWithItsSql() throws Exception {
+        mvc.perform(get("/api/widget-editor/options"))
+                .andExpect(jsonPath("$.entities").value(hasItem("Customer")))
+                .andExpect(jsonPath("$.visuals[?(@.code == 'donut')].dataKind").value(hasItem("category")))
+                .andExpect(jsonPath("$.recordViews[?(@.code == 'customer')].entity").value(hasItem("Customer")));
+        mvc.perform(get("/api/widget-editor/widgets/top-customers"))
+                .andExpect(jsonPath("$.custom").value(false))
+                .andExpect(jsonPath("$.visual").value("table"))
+                .andExpect(jsonPath("$.dataQuery").value(containsString("v_customer_row")))
+                .andExpect(jsonPath("$.tableRowLink.view").value("customer"))
+                .andExpect(jsonPath("$.detailColumns[0].key").exists());
+        mvc.perform(get("/api/widget-editor/widgets/unrealized-pnl"))
+                .andExpect(jsonPath("$.statusBands[1].status").value("good"));
+        mvc.perform(get("/api/widget-editor/widgets/nope")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void previewsBothQueriesAndReportsEachProblemOnItsOwn() throws Exception {
+        ObjectNode w = widget("customers-by-segment");
+        send(post("/api/widget-editor/preview"), w)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.kind").value("category"))
+                .andExpect(jsonPath("$.dataError").value(nullValue()))
+                .andExpect(jsonPath("$.detail.rows.length()").value(50))
+                .andExpect(jsonPath("$.detailRowCount").value(60));
+
+        w.put("dataQuery", "SELECT segment, COUNT(*) FROM no_such_table GROUP BY segment");
+        send(post("/api/widget-editor/preview"), w)
+                .andExpect(jsonPath("$.data").value(nullValue()))
+                .andExpect(jsonPath("$.dataError").value(containsString("NO_SUCH_TABLE")))
+                .andExpect(jsonPath("$.detail.rows.length()").value(50));
+
+        w.put("dataQuery", "SELECT name, segment FROM customer");
+        send(post("/api/widget-editor/preview"), w)
+                .andExpect(jsonPath("$.dataError").value(containsString("a label and a number")));
+
+        w.put("dataQuery", "DELETE FROM widget");
+        send(post("/api/widget-editor/preview"), w)
+                .andExpect(jsonPath("$.dataError").value(containsString("must start with SELECT")));
+        w.put("dataQuery", "SELECT 1, 2; DELETE FROM widget");
+        send(post("/api/widget-editor/preview"), w)
+                .andExpect(jsonPath("$.dataError").value(containsString("single statement")));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM widget", Integer.class)).isGreaterThan(10);
+    }
+
+    @Test
+    void savesAWidgetAndKeepsSharedColumnSetsAsTheyWere() throws Exception {
+        String sharedBefore = columns("top-customers");
+        ObjectNode w = widget("top-customers");
+        w.put("title", "Top 5 customers");
+        w.put("dataQuery", "SELECT * FROM v_customer_row ORDER BY aum DESC, customer_id LIMIT 5");
+        ArrayNode cols = (ArrayNode) w.get("tableColumns");
+        while (cols.size() > 2) cols.remove(cols.size() - 1);
+        ((ObjectNode) w.get("size")).put("minW", 5);
+
+        // A dashboard that shows the widget (its first load comes from the role's defaults).
+        mvc.perform(get("/api/users/" + firstUser() + "/dashboard")).andExpect(status().isOk());
+
+        send(put("/api/widget-editor/widgets/top-customers"), w)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Top 5 customers"))
+                .andExpect(jsonPath("$.tableColumns.length()").value(2))
+                .andExpect(jsonPath("$.tableRowLink.view").value("customer"));
+
+        assertThat(jdbc.queryForObject("SELECT table_column_set FROM widget WHERE widget_id = 'top-customers'",
+                String.class)).isEqualTo("widget-top-customers-table");
+        assertThat(columns("top-customers")).isEqualTo(sharedBefore);
+        mvc.perform(get("/api/widgets/top-customers/data"))
+                .andExpect(jsonPath("$.columns.length()").value(2))
+                .andExpect(jsonPath("$.rows.length()").value(5));
+        // No dashboard may show it narrower than its new minimum width.
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM dashboard_widget WHERE widget_id = 'top-customers'",
+                Integer.class)).isPositive();
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM dashboard_widget WHERE widget_id = 'top-customers' AND w < 5", Integer.class))
+                .isZero();
+
+        // The changeset brings the same state elsewhere; applied here, where that state already is, it changes nothing.
+        String changeset = mvc.perform(get("/api/widget-editor/widgets/top-customers/changeset"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(changeset).startsWith("--liquibase formatted sql")
+                .contains("--changeset omega-insights:widget-top-customers-edit-")
+                .contains("'widget-top-customers-table'")
+                .contains("--rollback not required");
+        String statements = Arrays.stream(changeset.split("\n")).filter(l -> !l.startsWith("--"))
+                .collect(Collectors.joining("\n"));
+        for (String sql : statements.split(";\n")) {
+            if (!sql.isBlank()) jdbc.execute(sql);
+        }
+        mvc.perform(get("/api/widget-editor/widgets/top-customers"))
+                .andExpect(jsonPath("$.title").value("Top 5 customers"))
+                .andExpect(jsonPath("$.tableColumns.length()").value(2));
+    }
+
+    @Test
+    void savesStatusBandsAndAChangedVisual() throws Exception {
+        ObjectNode w = widget("customer-count");
+        ArrayNode bands = w.putArray("statusBands");
+        bands.addObject().putNull("fromValue").put("status", "warning").put("label", "Few");
+        bands.addObject().put("fromValue", 50).put("status", "good").put("label", "Many");
+        send(put("/api/widget-editor/widgets/customer-count"), w).andExpect(status().isOk());
+        mvc.perform(get("/api/widgets/customer-count/data"))
+                .andExpect(jsonPath("$.status").value("good"))
+                .andExpect(jsonPath("$.statusLabel").value("Many"));
+
+        ObjectNode bar = widget("customers-by-risk");
+        bar.put("visual", "hbar");
+        send(put("/api/widget-editor/widgets/customers-by-risk"), bar).andExpect(status().isOk());
+        mvc.perform(get("/api/widgets")).andExpect(jsonPath("$[?(@.id == 'customers-by-risk')].visual")
+                .value(hasItem("hbar")));
+    }
+
+    @Test
+    void refusesWidgetsThatWouldNotWork() throws Exception {
+        ObjectNode w = widget("customers-by-segment");
+        w.put("dataQuery", "SELECT name FROM customer");
+        send(put("/api/widget-editor/widgets/customers-by-segment"), w)
+                .andExpect(status().isBadRequest())
+                .andExpect(status().reason(containsString("Widget query")));
+
+        w = widget("customers-by-segment");
+        ((ObjectNode) w.get("detailColumns").get(0)).put("key", "noSuchColumn");
+        send(put("/api/widget-editor/widgets/customers-by-segment"), w)
+                .andExpect(status().isBadRequest())
+                .andExpect(status().reason(containsString("noSuchColumn")));
+
+        w = widget("customers-by-segment");
+        ((ObjectNode) w.get("size")).put("minW", 9).put("w", 4);
+        send(put("/api/widget-editor/widgets/customers-by-segment"), w).andExpect(status().isBadRequest());
+
+        w = widget("customers-by-segment");
+        w.put("title", "");
+        send(put("/api/widget-editor/widgets/customers-by-segment"), w).andExpect(status().isBadRequest());
+
+        assertThat(jdbc.queryForObject("SELECT title FROM widget WHERE widget_id = 'customers-by-segment'",
+                String.class)).isEqualTo("Customers by segment");
+    }
+
+    @Test
+    void leavesWidgetsMadeWithTheBuilderToTheBuilder() throws Exception {
+        String body = mvc.perform(post("/api/widget-builder/widgets").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Editor test","description":"d","enabled":true,
+                                 "spec":{"source":"customers","visual":"kpi","aggregate":"count"}}"""))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = json.readTree(body).get("id").asString();
+        ObjectNode w = widget(id);
+        assertThat(w.get("custom").asBoolean()).isTrue();
+        send(put("/api/widget-editor/widgets/" + id), w).andExpect(status().isConflict());
+    }
+
+    private String firstUser() {
+        return jdbc.queryForObject(
+                "SELECT d.user_id FROM app_user_default_widget d WHERE d.widget_id = 'top-customers' LIMIT 1",
+                String.class);
+    }
+
+    private String columns(String setId) {
+        return String.join("|", jdbc.queryForList(
+                "SELECT column_key || ':' || header FROM column_set_column WHERE column_set_id = ? ORDER BY position",
+                String.class, setId));
+    }
+}

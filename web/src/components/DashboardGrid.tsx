@@ -28,7 +28,7 @@ export function DashboardGrid() {
   if (dashboard.widgets.length === 0) {
     return (
       <Center id="dashboard-empty" mih="60vh">
-        <Stack align="center" gap="xs">
+        <Stack id="dashboard-empty-message" align="center" gap="xs">
           <IconLayoutGridAdd size={40} stroke={1.4} color="#6f9cf0" />
           <Title order={4}>Your dashboard is empty</Title>
           <Text c="dimmed" size="sm">
@@ -46,6 +46,10 @@ export function DashboardGrid() {
     <div id="dashboard-grid" ref={containerRef}>
       {mounted && (
         <ReactGridLayout
+          // The grid has no id prop; set the id on its root element.
+          innerRef={(el: HTMLDivElement | null) => {
+            if (el) el.id = 'dashboard-grid-layout';
+          }}
           width={width}
           layout={layout}
           gridConfig={{ cols: 12, rowHeight: 40, margin: [16, 16], containerPadding: [0, 0] }}
@@ -61,7 +65,7 @@ export function DashboardGrid() {
                 {def ? (
                   <WidgetCard instanceId={instanceId} def={def} />
                 ) : (
-                  <div className="widget-card">
+                  <div id={`widget-${instanceId}`} className="widget-card">
                     <Text p="md" size="sm" c="dimmed">
                       This widget is no longer available.
                     </Text>

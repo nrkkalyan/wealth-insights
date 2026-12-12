@@ -11,6 +11,7 @@ import { MaximizedWidget } from './components/MaximizedWidget';
 import { RecordPanel } from './components/RecordPanel';
 import { WidgetBuilderPage } from './components/builder/WidgetBuilderPage';
 import { WidgetCatalog } from './components/WidgetCatalog';
+import { WidgetEditorPage } from './components/editor/WidgetEditorPage';
 import { useDashboardStore } from './state/dashboardStore';
 import { useUiStore } from './state/uiStore';
 
@@ -42,7 +43,13 @@ export default function App() {
   if (startupError) {
     return (
       <Center id="app-startup-error" h="100vh" p="lg">
-        <Alert color="red" title="Cannot reach the API" icon={<IconAlertTriangle />} maw={520}>
+        <Alert
+          id="app-startup-error-message"
+          color="red"
+          title="Cannot reach the API"
+          icon={<IconAlertTriangle />}
+          maw={520}
+        >
           <Text size="sm" mb="sm">
             {startupError.message}. Start the Spring Boot API (port 8080) and try again.
           </Text>
@@ -65,21 +72,23 @@ export default function App() {
   const admin = isWidgetAdmin(settings.data);
 
   return (
-    <AppShell header={{ height: 64 }} padding="lg">
+    <AppShell id="app-shell" header={{ height: 64 }} padding="lg">
       <AppShell.Header id="app-header">
         <AppHeader appName={settings.data['app.name']} users={users.data ?? []} user={user} admin={admin} />
       </AppShell.Header>
       <AppShell.Main id="app-main" className="main">
         {admin && page === 'builder' ? (
           <WidgetBuilderPage />
+        ) : admin && page === 'editor' ? (
+          <WidgetEditorPage />
         ) : (
           <>
             <Group id="app-title-bar" justify="space-between" align="flex-end" mb="md">
               <div id="app-title">
                 <Title order={2}>{user.name.split(' ')[0]}'s dashboard</Title>
                 <Text size="sm" c="dimmed">
-                  Drag a widget by its title to move it, and pull its bottom-right corner to resize. Click a bar or slice
-                  to see the records behind it.
+                  Drag a widget by its title to move it, and pull its bottom-right corner to resize. Click a bar or
+                  slice to see the records behind it.
                 </Text>
               </div>
               <Text size="xs" c="dimmed">

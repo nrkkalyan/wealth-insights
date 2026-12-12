@@ -39,4 +39,14 @@ class WidgetAdminOffTests {
                                  "spec":{"source":"customers","visual":"kpi","aggregate":"count"}}"""))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void theWidgetEditorIsForbidden() throws Exception {
+        mvc.perform(get("/api/widget-editor/options")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/widget-editor/widgets/top-customers")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/widget-editor/widgets/top-customers/changeset")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/widget-editor/preview").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visual\":\"kpi\",\"dataQuery\":\"SELECT 1\"}"))
+                .andExpect(status().isForbidden());
+    }
 }

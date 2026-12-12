@@ -6,7 +6,7 @@ interface DetailTarget {
   category?: string;
 }
 
-export type Page = 'dashboard' | 'builder';
+export type Page = 'dashboard' | 'builder' | 'editor';
 
 /** A record view to show: a customer or account in full. */
 export interface RecordTarget {
@@ -16,12 +16,18 @@ export interface RecordTarget {
 
 interface UiState {
   page: Page;
+  /** The widget open in the widget editor (page 'editor'). */
+  editingWidgetId: string | null;
+  /** The custom widget the builder opens with, when it was sent there from a widget's Edit action. */
+  builderWidgetId: string | null;
   catalogOpen: boolean;
   detail: DetailTarget | null;
   maximized: string | null; // widgetId
   /** Open record views, the last on top; going back pops one. */
   records: RecordTarget[];
   setPage: (page: Page) => void;
+  /** Opens a widget for editing: built-in widgets in the widget editor, custom ones in the builder. */
+  editWidget: (widgetId: string, custom: boolean) => void;
   setCatalogOpen: (open: boolean) => void;
   openDetails: (widgetId: string, category?: string) => void;
   closeDetails: () => void;
@@ -33,11 +39,32 @@ interface UiState {
 
 export const useUiStore = create<UiState>()((set) => ({
   page: 'dashboard',
+  editingWidgetId: null,
+  builderWidgetId: null,
   catalogOpen: false,
   detail: null,
   maximized: null,
   records: [],
-  setPage: (page) => set({ page, catalogOpen: false, detail: null, maximized: null, records: [] }),
+  setPage: (page) =>
+    set({
+      page,
+      editingWidgetId: null,
+      builderWidgetId: null,
+      catalogOpen: false,
+      detail: null,
+      maximized: null,
+      records: [],
+    }),
+  editWidget: (widgetId, custom) =>
+    set({
+      page: custom ? 'builder' : 'editor',
+      editingWidgetId: custom ? null : widgetId,
+      builderWidgetId: custom ? widgetId : null,
+      catalogOpen: false,
+      detail: null,
+      maximized: null,
+      records: [],
+    }),
   setCatalogOpen: (catalogOpen) => set({ catalogOpen }),
   openDetails: (widgetId, category) => set({ detail: { widgetId, category } }),
   closeDetails: () => set({ detail: null }),

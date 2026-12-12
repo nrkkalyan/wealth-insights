@@ -49,11 +49,21 @@ export function AppHeader({ appName, users, user, admin }: Props) {
         ) : (
           <>
             {admin && (
-              <Button variant="subtle" color="white" leftSection={<IconWand size={16} />} onClick={() => setPage('builder')}>
+              <Button
+                variant="subtle"
+                color="white"
+                leftSection={<IconWand size={16} />}
+                onClick={() => setPage('builder')}
+              >
                 Widget builder
               </Button>
             )}
-            <Button color="#40bfa3" c="#00005e" leftSection={<IconPlus size={16} />} onClick={() => setCatalogOpen(true)}>
+            <Button
+              color="#40bfa3"
+              c="#00005e"
+              leftSection={<IconPlus size={16} />}
+              onClick={() => setCatalogOpen(true)}
+            >
               Add widget
             </Button>
             <Button
@@ -61,7 +71,8 @@ export function AppHeader({ appName, users, user, admin }: Props) {
               color="white"
               leftSection={<IconRestore size={16} />}
               onClick={() => {
-                if (window.confirm(`Reset ${user.name}'s dashboard to the ${user.role} default?`)) void resetDashboard();
+                if (window.confirm(`Reset ${user.name}'s dashboard to the ${user.role} default?`))
+                  void resetDashboard();
               }}
             >
               Reset layout
@@ -72,8 +83,8 @@ export function AppHeader({ appName, users, user, admin }: Props) {
         <Menu position="bottom-end" width={260} shadow="md">
           <Menu.Target>
             <UnstyledButton className="user-button">
-              <Group gap="xs" wrap="nowrap">
-                <Avatar variant="white" color="brand" radius="xl" size={32}>
+              <Group id="app-header-user-button" gap="xs" wrap="nowrap">
+                <Avatar id="app-header-avatar" variant="white" color="brand" radius="xl" size={32}>
                   {user.initials}
                 </Avatar>
                 <div id="app-header-user">
@@ -88,14 +99,14 @@ export function AppHeader({ appName, users, user, admin }: Props) {
               </Group>
             </UnstyledButton>
           </Menu.Target>
-          <Menu.Dropdown>
+          <Menu.Dropdown id="app-header-user-menu">
             <Menu.Label>Switch user (demo)</Menu.Label>
             {users.map((u) => (
               <Menu.Item
                 key={u.id}
                 onClick={() => setCurrentUser(u.id)}
                 leftSection={
-                  <Avatar color="brand" radius="xl" size={24}>
+                  <Avatar id={`app-header-user-${u.id}-avatar`} color="brand" radius="xl" size={24}>
                     {u.initials}
                   </Avatar>
                 }

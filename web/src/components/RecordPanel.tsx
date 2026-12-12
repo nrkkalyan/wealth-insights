@@ -1,4 +1,19 @@
-import { ActionIcon, Alert, Badge, Box, Card, Center, Drawer, Group, Loader, SimpleGrid, Stack, Text, Title, Tooltip } from '@mantine/core';
+import {
+  ActionIcon,
+  Alert,
+  Badge,
+  Box,
+  Card,
+  Center,
+  Drawer,
+  Group,
+  Loader,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+  Tooltip,
+} from '@mantine/core';
 import { IconAlertTriangle, IconArrowLeft } from '@tabler/icons-react';
 import { useRecordView } from '../api/recordApi';
 import { formatValue } from '../lib/format';
@@ -8,7 +23,11 @@ import { RecordLink } from './RecordLink';
 import { WidgetVisual } from './WidgetBody';
 
 /** Lower-case kebab form of a title, for element ids. */
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 
 /**
  * A customer or account in full, opened from any linked cell. It sits on top of the details panel and the maximized
@@ -21,6 +40,7 @@ export function RecordPanel() {
 
   return (
     <Drawer
+      id="record-drawer"
       opened={!!top}
       onClose={closeRecords}
       position="right"
@@ -64,9 +84,9 @@ function RecordContent({ target, canGoBack }: { target: RecordTarget; canGoBack:
           </Tooltip>
         )}
         <div id="record-title">
-          <Group gap="xs">
+          <Group id="record-title-line" gap="xs">
             <Title order={3}>{data.title}</Title>
-            <Badge size="sm" variant="light" tt="none" className="entity-badge">
+            <Badge id="record-entity" size="sm" variant="light" tt="none" className="entity-badge">
               {data.entity}
             </Badge>
           </Group>
@@ -79,11 +99,11 @@ function RecordContent({ target, canGoBack }: { target: RecordTarget; canGoBack:
       </Group>
 
       <Card id="record-fields" withBorder radius="md" padding="md">
-        <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }} spacing="md" verticalSpacing="sm">
+        <SimpleGrid id="record-fields-grid" cols={{ base: 2, sm: 3, md: 4 }} spacing="md" verticalSpacing="sm">
           {data.fields.map((f) => {
             const text = formatValue(data.record[f.key], f.format);
             return (
-              <div key={f.key}>
+              <div key={f.key} id={`record-field-${slug(f.key)}`}>
                 <Text size="xs" c="dimmed">
                   {f.header}
                 </Text>
@@ -102,34 +122,40 @@ function RecordContent({ target, canGoBack }: { target: RecordTarget; canGoBack:
         </SimpleGrid>
       </Card>
 
-      {data.sections.map((s) => (
-        <Card key={s.title} id={`record-section-${slug(s.title)}`} withBorder radius="md" padding="md">
-          <Text fw={700} mb="xs">
-            {s.title}
-          </Text>
-          {s.data.kind === 'table' ? (
-            s.data.rows.length === 0 ? (
+      {data.sections.map((s) => {
+        const sectionId = `record-section-${slug(s.title)}`;
+        return (
+          <Card key={s.title} id={sectionId} withBorder radius="md" padding="md">
+            <Text fw={700} mb="xs">
+              {s.title}
+            </Text>
+            {s.data.kind === 'table' ? (
+              s.data.rows.length === 0 ? (
+                <Text size="sm" c="dimmed">
+                  None
+                </Text>
+              ) : (
+                <DataTable
+                  idPrefix={sectionId}
+                  columns={s.data.columns}
+                  rows={s.data.rows}
+                  rowLink={s.data.rowLink}
+                  interactive={s.data.rows.length > 10}
+                  pageSize={10}
+                />
+              )
+            ) : s.data.kind === 'category' && s.data.items.length === 0 ? (
               <Text size="sm" c="dimmed">
-                None
+                Nothing to show
               </Text>
             ) : (
-              <DataTable
-                columns={s.data.columns}
-                rows={s.data.rows}
-                rowLink={s.data.rowLink}
-                interactive={s.data.rows.length > 10} pageSize={10} />
-            )
-          ) : s.data.kind === 'category' && s.data.items.length === 0 ? (
-            <Text size="sm" c="dimmed">
-              Nothing to show
-            </Text>
-          ) : (
-            <Box h={s.data.kind === 'kpi' ? 120 : 260}>
-              <WidgetVisual visual={s.visual} data={s.data} />
-            </Box>
-          )}
-        </Card>
-      ))}
+              <Box id={`${sectionId}-visual`} h={s.data.kind === 'kpi' ? 120 : 260}>
+                <WidgetVisual idPrefix={`${sectionId}-visual`} visual={s.visual} data={s.data} />
+              </Box>
+            )}
+          </Card>
+        );
+      })}
     </Stack>
   );
 }

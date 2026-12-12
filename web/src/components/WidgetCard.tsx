@@ -4,10 +4,12 @@ import {
   IconDots,
   IconGripVertical,
   IconListDetails,
+  IconPencil,
   IconRefresh,
   IconTrash,
 } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
+import { isWidgetAdmin, useSettings } from '../api/settingsApi';
 import { widgetDataKey } from '../api/widgetApi';
 import { useDashboardStore } from '../state/dashboardStore';
 import { useUiStore } from '../state/uiStore';
@@ -23,19 +25,24 @@ export function WidgetCard({ instanceId, def }: Props) {
   const removeWidget = useDashboardStore((s) => s.removeWidget);
   const openDetails = useUiStore((s) => s.openDetails);
   const maximize = useUiStore((s) => s.maximize);
+  const editWidget = useUiStore((s) => s.editWidget);
+  const { data: settings } = useSettings();
+  const admin = isWidgetAdmin(settings);
   const queryClient = useQueryClient();
+  // Instance ids are unique on the dashboard (the same widget can be added twice).
+  const id = `widget-${instanceId}`;
 
   return (
-    <div className="widget-card" data-visual={def.visual}>
-      <div className="widget-header">
-        <div className="widget-drag-handle" title="Drag to move">
+    <div id={id} className="widget-card" data-visual={def.visual}>
+      <div id={`${id}-header`} className="widget-header">
+        <div id={`${id}-drag-handle`} className="widget-drag-handle" title="Drag to move">
           <IconGripVertical size={14} className="grip" />
           <Text size="sm" fw={700} truncate>
             {def.title}
           </Text>
         </div>
-        <Group gap={2} wrap="nowrap" className="widget-actions">
-          <Badge size="xs" variant="default" radius="sm" className="entity-badge" tt="none">
+        <Group id={`${id}-actions`} gap={2} wrap="nowrap" className="widget-actions">
+          <Badge id={`${id}-entity`} size="xs" variant="default" radius="sm" className="entity-badge" tt="none">
             {def.entity}
           </Badge>
           <Tooltip label="Maximize" openDelay={400}>
@@ -49,13 +56,18 @@ export function WidgetCard({ instanceId, def }: Props) {
                 <IconDots size={14} />
               </ActionIcon>
             </Menu.Target>
-            <Menu.Dropdown>
+            <Menu.Dropdown id={`${id}-menu`}>
               <Menu.Item leftSection={<IconListDetails size={14} />} onClick={() => openDetails(def.id)}>
                 View details
               </Menu.Item>
               <Menu.Item leftSection={<IconArrowsMaximize size={14} />} onClick={() => maximize(def.id)}>
                 Maximize
               </Menu.Item>
+              {admin && (
+                <Menu.Item leftSection={<IconPencil size={14} />} onClick={() => editWidget(def.id, def.custom)}>
+                  Edit widget
+                </Menu.Item>
+              )}
               <Menu.Item
                 leftSection={<IconRefresh size={14} />}
                 onClick={() => queryClient.invalidateQueries({ queryKey: widgetDataKey(def.id) })}
@@ -70,8 +82,8 @@ export function WidgetCard({ instanceId, def }: Props) {
           </Menu>
         </Group>
       </div>
-      <div className="widget-body">
-        <WidgetBody def={def} onSelect={(category) => openDetails(def.id, category)} />
+      <div id={`${id}-body`} className="widget-body">
+        <WidgetBody idPrefix={`${id}-body`} def={def} onSelect={(category) => openDetails(def.id, category)} />
       </div>
     </div>
   );

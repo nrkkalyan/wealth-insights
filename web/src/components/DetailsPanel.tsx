@@ -15,6 +15,7 @@ export function DetailsPanel() {
 
   return (
     <Drawer
+      id="details-drawer"
       opened={!!detail}
       onClose={closeDetails}
       closeOnEscape={!recordOpen}
@@ -23,23 +24,26 @@ export function DetailsPanel() {
       title={def?.title ?? 'Details'}
       styles={{ title: { fontWeight: 700, fontSize: 18 } }}
     >
-      <Group gap={6} mb="xs">
-        <Badge size="sm" variant="default" tt="none">
+      <Group id="details-badges" gap={6} mb="xs">
+        <Badge id="details-entity" size="sm" variant="default" tt="none">
           {def?.entity}
         </Badge>
         {detail?.category && (
           <Badge
+            id="details-category"
             size="sm"
             variant="light"
             tt="none"
-            rightSection={<CloseButton size="xs" aria-label="Clear filter" onClick={() => openDetails(detail.widgetId)} />}
+            rightSection={
+              <CloseButton size="xs" aria-label="Clear filter" onClick={() => openDetails(detail.widgetId)} />
+            }
           >
             {detail.category}
           </Badge>
         )}
       </Group>
       {isPending || !data ? (
-        <Center h={200}>
+        <Center id="details-loading" h={200}>
           <Loader size="sm" type="dots" />
         </Center>
       ) : (
@@ -47,7 +51,14 @@ export function DetailsPanel() {
           <Text size="xs" c="dimmed" mb="sm">
             {data.title}
           </Text>
-          <DataTable key={`${detail?.widgetId}-${detail?.category}`} columns={data.columns} rows={data.rows} rowLink={data.rowLink} interactive />
+          <DataTable
+            idPrefix="details"
+            key={`${detail?.widgetId}-${detail?.category}`}
+            columns={data.columns}
+            rows={data.rows}
+            rowLink={data.rowLink}
+            interactive
+          />
         </>
       )}
     </Drawer>

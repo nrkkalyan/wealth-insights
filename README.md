@@ -54,6 +54,10 @@ java -jar api/target/omega-insights-api-0.0.1-SNAPSHOT.jar
 | GET / POST | `/api/widget-builder/widgets` | List / create custom widgets |
 | PUT / DELETE | `/api/widget-builder/widgets/{id}` | Change / delete a custom widget (deleting takes it off every dashboard) |
 | GET | `/api/widget-builder/widgets/{id}/changeset` | A Liquibase changeset that adds the widget to another environment, switched off |
+| GET | `/api/widget-editor/options` | Widget editor: record types, visuals and record views to pick from (widget admin only, as are all editor endpoints) |
+| GET / PUT | `/api/widget-editor/widgets/{id}` | Read / save a built-in widget with its SQL, columns and status bands (saving runs both queries first) |
+| POST | `/api/widget-editor/preview` | What a widget would show with the changes: both queries run read-only, at most 200 rows |
+| GET | `/api/widget-editor/widgets/{id}/changeset` | A Liquibase changeset that makes the widget the same in another environment |
 | GET | `/api/records/{view}/{id}` | One record in full: `customer` (profile, accounts, allocation, portfolios, top holdings), `account` (profile, portfolios, allocation, holdings) or `instrument` (profile, positions, exposure by customer segment) |
 | GET | `/api/users` | Demo users |
 | GET | `/api/users/{id}/dashboard` | The user's widgets and grid layout (built from the role template the first time) |
@@ -91,6 +95,17 @@ Everything the page shows comes from the database: the schema and all seed data 
   of `widget` plus `widget_builder_spec` in that environment's database. To take one to prod, use *Liquibase
   changeset* on the builder page: save the text as a new changeset file; the widget arrives switched off.
   To offer more data in the builder, add rows to `widget_source` / `widget_source_field` in a new changeset.
+- **Editing widgets (widget editor).** Where widget admin is on, *Edit widget* in a widget's ⋯ menu, or the
+  pencil on its card in *Add widget*, opens it for editing. Custom widgets open in the widget builder. Built-in
+  widgets open in the widget editor, where everything about them can change: title, description, catalog group,
+  visual, number format, size, the SQL of the widget and of the records behind it, the columns of both tables
+  (header, format, links, what a row click opens) and a KPI's status bands. The preview runs the SQL as you type,
+  in a read-only transaction that is always rolled back, at most 200 rows and 10 seconds; only a single `SELECT` or
+  `WITH` statement is accepted. Saving runs both queries again and checks they fit the visual and the columns, so a
+  saved widget always works. Column sets can be shared by several widgets, so changed columns go into a set of the
+  widget's own (`widget-<id>-table` / `widget-<id>-detail`). Prod is changed with the *Liquibase changeset* the
+  editor exports. The SQL runs with the application's database rights, which is one reason the editor exists only
+  where widget admin is on.
 - **Customer, account and instrument views.** Customer names, account ids and instruments in any table (widgets, details, maximized
   views, builder tables) are links that open that customer or account in full, on top of what you were looking at;
   links inside lead on, and Back returns. What a view shows is in `record_view` (the header query and its fields)

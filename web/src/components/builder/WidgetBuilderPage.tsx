@@ -78,10 +78,19 @@ function Builder({ options }: { options: BuilderOptions }) {
   const dashboard = useCurrentDashboard();
   const defs = useWidgetDefs();
   const customWidgets = useCustomWidgets();
+  const builderWidgetId = useUiStore((s) => s.builderWidgetId);
 
   // saved: the widget as stored (null for a new one); draft: as edited.
   const [saved, setSaved] = useState<CustomWidget | null>(null);
   const [draft, setDraft] = useState<CustomWidget>(() => newDraft(options));
+  // A widget's Edit action sends it here: open it once the list has it.
+  const [openedFromEdit, setOpenedFromEdit] = useState<string | null>(null);
+  const sentHere = customWidgets.data?.find((w) => w.id === builderWidgetId);
+  if (sentHere && openedFromEdit !== builderWidgetId) {
+    setOpenedFromEdit(builderWidgetId);
+    setSaved(sentHere);
+    setDraft(sentHere);
+  }
   const [changesetOpen, setChangesetOpen] = useState(false);
   const dirty = !sameDraft(draft, saved ?? newDraft(options), options);
 
@@ -128,12 +137,12 @@ function Builder({ options }: { options: BuilderOptions }) {
   return (
     <Stack id="builder-page" gap="md">
       <Group id="builder-title-bar" justify="space-between" align="flex-end">
-        <div id="builder-title">
+        <div id="builder-heading">
           <Title order={2}>Widget builder</Title>
           <Text size="sm" c="dimmed">
-            Make a widget from the data you already have: pick the records, how to show them and what to calculate.
-            The preview updates as you go. Custom widgets live in this environment's database; export a Liquibase
-            changeset to take one to prod.
+            Make a widget from the data you already have: pick the records, how to show them and what to calculate. The
+            preview updates as you go. Custom widgets live in this environment's database; export a Liquibase changeset
+            to take one to prod.
           </Text>
         </div>
       </Group>
@@ -172,7 +181,12 @@ function Builder({ options }: { options: BuilderOptions }) {
               );
             })}
             {!saved && (
-              <NavLink active label={draft.title || 'New widget'} description="Not saved yet" leftSection={<IconPlus size={16} />} />
+              <NavLink
+                active
+                label={draft.title || 'New widget'}
+                description="Not saved yet"
+                leftSection={<IconPlus size={16} />}
+              />
             )}
           </Card>
         </Grid.Col>
@@ -182,7 +196,13 @@ function Builder({ options }: { options: BuilderOptions }) {
             <BuilderForm options={options} draft={draft} onChange={setDraft} />
             <Stack id="builder-form-actions" gap="xs" mt="lg">
               {(save.error || remove.error) && (
-                <Alert id="builder-save-error" color="red" variant="light" p="xs" icon={<IconAlertTriangle size={16} />}>
+                <Alert
+                  id="builder-save-error"
+                  color="red"
+                  variant="light"
+                  p="xs"
+                  icon={<IconAlertTriangle size={16} />}
+                >
                   <Text size="sm">{(save.error ?? remove.error)?.message}</Text>
                 </Alert>
               )}
@@ -209,7 +229,8 @@ function Builder({ options }: { options: BuilderOptions }) {
                     leftSection={<IconTrash size={16} />}
                     loading={remove.isPending}
                     onClick={() => {
-                      if (window.confirm(`Delete "${saved.title}"? It is taken off every dashboard.`)) remove.mutate(saved.id!);
+                      if (window.confirm(`Delete "${saved.title}"? It is taken off every dashboard.`))
+                        remove.mutate(saved.id!);
                     }}
                   >
                     Delete
@@ -277,7 +298,7 @@ function BuilderPreview({ options, draft }: { options: BuilderOptions; draft: Cu
         </Text>
         <Group id="builder-preview-badges" gap={6} wrap="nowrap">
           {preview.isFetching && <Loader size={14} />}
-          <Badge size="sm" variant="default" tt="none">
+          <Badge id="builder-preview-visual" size="sm" variant="default" tt="none">
             {visualLabel}
           </Badge>
         </Group>
@@ -295,7 +316,7 @@ function BuilderPreview({ options, draft }: { options: BuilderOptions; draft: Cu
             </Text>
           </Center>
         ) : data ? (
-          <WidgetVisual visual={draft.spec.visual} data={data.data} />
+          <WidgetVisual idPrefix="builder-preview-body" visual={draft.spec.visual} data={data.data} />
         ) : (
           <Center id="builder-preview-loading" h="100%">
             <Loader size="sm" type="dots" />
@@ -307,7 +328,7 @@ function BuilderPreview({ options, draft }: { options: BuilderOptions; draft: Cu
           <Text size="xs" fw={700} c="dimmed" tt="uppercase">
             SQL written for it
           </Text>
-          <Spoiler maxHeight={60} showLabel="Show all" hideLabel="Show less">
+          <Spoiler id="builder-preview-sql-text" maxHeight={60} showLabel="Show all" hideLabel="Show less">
             <Code block className="builder-sql">
               {data.sql}
             </Code>
@@ -326,7 +347,7 @@ function ChangesetModal({ widgetId, opened, onClose }: { widgetId: string; opene
     gcTime: 0,
   });
   return (
-    <Modal opened={opened} onClose={onClose} title="Liquibase changeset" size="xl">
+    <Modal id="builder-changeset-modal" opened={opened} onClose={onClose} title="Liquibase changeset" size="xl">
       <Stack id="builder-changeset" gap="sm">
         <Text size="sm">
           Save this as a new file under <Code>api/src/main/resources/db/changelog/</Code> and add it at the end of{' '}
@@ -340,7 +361,7 @@ function ChangesetModal({ widgetId, opened, onClose }: { widgetId: string; opene
         )}
         {changeset.data ? (
           <>
-            <ScrollArea.Autosize mah="55vh">
+            <ScrollArea.Autosize id="builder-changeset-scroll" mah="55vh">
               <Code block className="builder-sql">
                 {changeset.data}
               </Code>

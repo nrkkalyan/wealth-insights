@@ -5,6 +5,8 @@ import { ChartTooltip } from './ChartTooltip';
 import { INK, SERIES } from './palette';
 
 interface Props {
+  /** Start of every element id in the chart; a chart can be on a page more than once. */
+  idPrefix: string;
   items: { label: string; value: number }[];
   format: ValueFormat;
   horizontal?: boolean;
@@ -14,13 +16,14 @@ interface Props {
 const tick = { fontSize: 12, fill: INK.secondary };
 
 /** Single-series bar chart: one color, since the bars compare magnitudes of one measure. */
-export function CategoryBarChart({ items, format, horizontal, onSelect }: Props) {
+export function CategoryBarChart({ idPrefix, items, format, horizontal, onSelect }: Props) {
   const tickFormatter = (v: number) => formatValue(v, format, true);
   const tooltip = (
     <Tooltip
       cursor={{ fill: 'rgba(0,0,0,0.04)' }}
       content={({ active, payload, label }) => (
         <ChartTooltip
+          id={`${idPrefix}-tooltip`}
           active={active}
           label={label}
           value={payload?.[0]?.value as number | undefined}
@@ -44,12 +47,20 @@ export function CategoryBarChart({ items, format, horizontal, onSelect }: Props)
   );
 
   return (
-    <ResponsiveContainer width="100%" height="100%">
+    <ResponsiveContainer id={`${idPrefix}-bar-chart`} width="100%" height="100%">
       {horizontal ? (
         <BarChart data={items} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }} barCategoryGap={4}>
           <CartesianGrid horizontal={false} stroke={INK.grid} />
           <XAxis type="number" tick={tick} tickFormatter={tickFormatter} axisLine={false} tickLine={false} />
-          <YAxis type="category" dataKey="label" tick={tick} width={110} axisLine={false} tickLine={false} interval={0} />
+          <YAxis
+            type="category"
+            dataKey="label"
+            tick={tick}
+            width={110}
+            axisLine={false}
+            tickLine={false}
+            interval={0}
+          />
           {tooltip}
           {bar}
         </BarChart>

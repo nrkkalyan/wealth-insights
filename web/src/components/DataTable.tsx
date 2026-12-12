@@ -36,6 +36,8 @@ const features = tableFeatures({
 const helper = createColumnHelper<typeof features, Row>();
 
 interface Props {
+  /** Start of every element id in the table; several tables can be on one page. */
+  idPrefix: string;
   columns: ColumnSpec[];
   rows: Row[];
   /** Show a search box and pager (details views). Compact widget tables hide them. */
@@ -45,7 +47,7 @@ interface Props {
   rowLink?: ColumnLink;
 }
 
-export function DataTable({ columns, rows, interactive = false, pageSize = 25, rowLink }: Props) {
+export function DataTable({ idPrefix, columns, rows, interactive = false, pageSize = 25, rowLink }: Props) {
   const openRecord = useUiStore((s) => s.openRecord);
   const columnDefs = useMemo(
     () =>
@@ -87,10 +89,12 @@ export function DataTable({ columns, rows, interactive = false, pageSize = 25, r
   const pageIndex = table.state.pagination.pageIndex;
 
   return (
-    <div className="data-table">
+    <div id={`${idPrefix}-table`} className="data-table">
       {interactive && (
-        <Group justify="space-between" mb="xs" wrap="nowrap">
+        <Group id={`${idPrefix}-table-toolbar`} justify="space-between" mb="xs" wrap="nowrap">
           <TextInput
+            id={`${idPrefix}-table-search`}
+            attributes={{ root: { id: `${idPrefix}-table-search-field` } }}
             size="xs"
             placeholder="Search all columns"
             leftSection={<IconSearch size={14} />}
@@ -106,8 +110,8 @@ export function DataTable({ columns, rows, interactive = false, pageSize = 25, r
           </Text>
         </Group>
       )}
-      <ScrollArea className="data-table-scroll" type="auto">
-        <Table striped highlightOnHover stickyHeader verticalSpacing={6} fz="xs">
+      <ScrollArea id={`${idPrefix}-table-scroll`} className="data-table-scroll" type="auto">
+        <Table id={`${idPrefix}-table-grid`} striped highlightOnHover stickyHeader verticalSpacing={6} fz="xs">
           <Table.Thead>
             {table.getHeaderGroups().map((group) => (
               <Table.Tr key={group.id}>
@@ -181,8 +185,14 @@ export function DataTable({ columns, rows, interactive = false, pageSize = 25, r
         )}
       </ScrollArea>
       {interactive && pageCount > 1 && (
-        <Group justify="flex-end" mt="xs">
-          <Pagination size="sm" total={pageCount} value={pageIndex + 1} onChange={(p) => table.setPageIndex(p - 1)} />
+        <Group id={`${idPrefix}-table-pager`} justify="flex-end" mt="xs">
+          <Pagination
+            id={`${idPrefix}-table-pages`}
+            size="sm"
+            total={pageCount}
+            value={pageIndex + 1}
+            onChange={(p) => table.setPageIndex(p - 1)}
+          />
         </Group>
       )}
     </div>

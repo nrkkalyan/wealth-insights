@@ -6,20 +6,22 @@ import { ChartTooltip } from './ChartTooltip';
 import { INK, SERIES } from './palette';
 
 interface Props {
+  /** Start of every element id in the chart; a chart can be on a page more than once. */
+  idPrefix: string;
   items: { label: string; value: number }[];
   format: ValueFormat;
   onSelect?: (label: string) => void;
 }
 
 /** Part-of-whole donut with a legend that also shows values, so identity never relies on color alone. */
-export function DonutChart({ items, format, onSelect }: Props) {
+export function DonutChart({ idPrefix, items, format, onSelect }: Props) {
   const total = items.reduce((s, i) => s + i.value, 0);
   const data = items.map((item, idx) => ({ ...item, fill: SERIES[idx % SERIES.length] }));
 
   return (
-    <div className="donut">
-      <div className="donut-chart">
-        <ResponsiveContainer width="100%" height="100%">
+    <div id={`${idPrefix}-donut`} className="donut">
+      <div id={`${idPrefix}-donut-chart`} className="donut-chart">
+        <ResponsiveContainer id={`${idPrefix}-donut-plot`} width="100%" height="100%">
           <PieChart>
             <Pie
               data={data}
@@ -39,6 +41,7 @@ export function DonutChart({ items, format, onSelect }: Props) {
                 const value = p?.value as number | undefined;
                 return (
                   <ChartTooltip
+                    id={`${idPrefix}-tooltip`}
                     active={active}
                     label={p?.name}
                     value={value}
@@ -52,7 +55,7 @@ export function DonutChart({ items, format, onSelect }: Props) {
             />
           </PieChart>
         </ResponsiveContainer>
-        <div className="donut-total">
+        <div id={`${idPrefix}-donut-total`} className="donut-total">
           <Text size="xs" c="dimmed">
             Total
           </Text>

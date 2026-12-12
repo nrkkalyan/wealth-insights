@@ -20,7 +20,8 @@ export async function fetchSettings() {
   return settings;
 }
 
-export const isWidgetAdmin = (s: AppSettings | undefined) => s?.['widgets.admin-enabled'] === 'true';
+/** Whether this environment allows managing widgets at all; whether the user may is useWidgetAdmin(). */
+export const isWidgetAdminEnabled = (s: AppSettings | undefined) => s?.['widgets.admin-enabled'] === 'true';
 
 /** Application settings. They do not change while the app runs, so they are fetched once. */
 export const useSettings = () => useQuery({ queryKey: ['settings'], queryFn: fetchSettings, staleTime: Infinity });

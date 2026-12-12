@@ -1,51 +1,79 @@
 # Liquibase master changelog. Spring Boot runs it at startup (spring.liquibase.change-log).
-# Schema first, then the seed data, one file per data set, in foreign-key order.
+#
+#   common/schema/  one file per table: the table, its indexes, its child tables and its views - every environment
+#   common/data/    reference data, settings, widgets, builder, record views, roles             - every environment
+#   mock/           demo customers, accounts, holdings and users (*-mock-data.sql)            - only with the "mock" context
+#
+# Mock includes carry "contextFilter: mock": prod runs with spring.liquibase.contexts=prod and skips them.
+#
+# Tables are created only where they do not exist yet (a precondition marks the changeset as run otherwise), so
+# databases made before the schema was split into these files keep theirs. Views are CREATE OR REPLACE and runOnChange:
+# edit a view in its file and it is replaced on the next start. To change a table later, add a new changeset with an
+# ALTER TABLE (in the table's file, at the end), never edit an applied CREATE TABLE.
+# Data changesets keep the path they were first applied under (logicalFilePath), so moving a data file does not re-run it.
 databaseChangeLog:
-  # ---------- schema ----------
-  - include: { file: schema/001-reference-tables.sql, relativeToChangelogFile: true }
-  - include: { file: schema/002-investment-tables.sql, relativeToChangelogFile: true }
-  - include: { file: schema/003-investment-views.sql, relativeToChangelogFile: true }
-  - include: { file: schema/004-app-setting-table.sql, relativeToChangelogFile: true }
-  - include: { file: schema/005-widget-tables.sql, relativeToChangelogFile: true }
-  - include: { file: schema/006-user-tables.sql, relativeToChangelogFile: true }
+  # ---------- schema: tables in foreign-key order, then the views that read several of them ----------
+  - include: { file: common/schema/01-segment.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/02-risk-profile.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/03-account-type.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/04-account-status.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/05-asset-class.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/06-strategy.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/07-instrument.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/08-customer.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/09-account.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/10-portfolio.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/11-holding.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/12-aum-monthly.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/13-app-setting.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/14-investment-views.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/15-widget-entity.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/16-widget-visual.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/17-column-set.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/18-record-view.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/19-widget.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/20-widget-source.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/21-widget-aggregate.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/22-widget-builder-spec.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/23-access-role.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/24-app-user.sql, relativeToChangelogFile: true }
 
-  # ---------- reference data ----------
-  - include: { file: data/segment.sql, relativeToChangelogFile: true }
-  - include: { file: data/risk-profile.sql, relativeToChangelogFile: true }
-  - include: { file: data/account-type.sql, relativeToChangelogFile: true }
-  - include: { file: data/account-status.sql, relativeToChangelogFile: true }
-  - include: { file: data/asset-class.sql, relativeToChangelogFile: true }
-  - include: { file: data/strategy.sql, relativeToChangelogFile: true }
-  - include: { file: data/app-setting.sql, relativeToChangelogFile: true }
+  # ---------- reference data and settings ----------
+  - include: { file: common/data/segment.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/risk-profile.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/account-type.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/account-status.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/asset-class.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/strategy.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/app-setting.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/access-role.sql, relativeToChangelogFile: true }
 
-  # ---------- investment data ----------
-  - include: { file: data/instrument.sql, relativeToChangelogFile: true }
-  - include: { file: data/customer.sql, relativeToChangelogFile: true }
-  - include: { file: data/account.sql, relativeToChangelogFile: true }
-  - include: { file: data/portfolio.sql, relativeToChangelogFile: true }
-  - include: { file: data/holding.sql, relativeToChangelogFile: true }
-  - include: { file: data/aum-monthly.sql, relativeToChangelogFile: true }
+  # ---------- investment data (demo) ----------
+  - include: { file: mock/instrument-mock-data.sql, relativeToChangelogFile: true, contextFilter: mock }
+  - include: { file: mock/customer-mock-data.sql, relativeToChangelogFile: true, contextFilter: mock }
+  - include: { file: mock/account-mock-data.sql, relativeToChangelogFile: true, contextFilter: mock }
+  - include: { file: mock/portfolio-mock-data.sql, relativeToChangelogFile: true, contextFilter: mock }
+  - include: { file: mock/holding-mock-data.sql, relativeToChangelogFile: true, contextFilter: mock }
+  - include: { file: mock/aum-monthly-mock-data.sql, relativeToChangelogFile: true, contextFilter: mock }
 
   # ---------- widget catalog ----------
-  - include: { file: data/widget-entity.sql, relativeToChangelogFile: true }
-  - include: { file: data/widget-visual.sql, relativeToChangelogFile: true }
-  - include: { file: data/column-set.sql, relativeToChangelogFile: true }
-  - include: { file: data/widget.sql, relativeToChangelogFile: true }
-  - include: { file: data/widget-status-band.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/widget-entity.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/widget-visual.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/column-set.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/widget.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/widget-status-band.sql, relativeToChangelogFile: true }
 
-  # ---------- users ----------
-  - include: { file: data/app-user.sql, relativeToChangelogFile: true }
-  - include: { file: data/app-user-default-widget.sql, relativeToChangelogFile: true }
+  # ---------- users (demo) ----------
+  - include: { file: mock/app-user-mock-data.sql, relativeToChangelogFile: true, contextFilter: mock }
+  - include: { file: mock/app-user-default-widget-mock-data.sql, relativeToChangelogFile: true, contextFilter: mock }
 
-  # ---------- later changes ----------
+  # ---------- later data changes ----------
   # Applied changesets must not be edited: add new files here, in order.
-  - include: { file: schema/007-widget-enabled.sql, relativeToChangelogFile: true }
-  - include: { file: schema/008-widget-builder-tables.sql, relativeToChangelogFile: true }
-  - include: { file: data/widget-builder.sql, relativeToChangelogFile: true }
-  - include: { file: schema/009-record-view-tables.sql, relativeToChangelogFile: true }
-  - include: { file: data/record-view.sql, relativeToChangelogFile: true }
-  - include: { file: schema/010-row-link.sql, relativeToChangelogFile: true }
-  - include: { file: data/row-link.sql, relativeToChangelogFile: true }
-  - include: { file: data/row-link-account.sql, relativeToChangelogFile: true }
-  - include: { file: schema/011-holding-instrument-id.sql, relativeToChangelogFile: true }
-  - include: { file: data/record-view-instrument.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/widget-builder.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/record-view.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/row-link.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/row-link-account.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/record-view-instrument.sql, relativeToChangelogFile: true }
+  - include: { file: mock/app-user-admin-mock-data.sql, relativeToChangelogFile: true, contextFilter: mock }
+  - include: { file: common/data/widget-customers-by-sector.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/widget-builder-holding-sector.sql, relativeToChangelogFile: true }

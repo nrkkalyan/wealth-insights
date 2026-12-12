@@ -19,9 +19,9 @@ import { IconCheck, IconFlask, IconPencil, IconPlus, IconSearch } from '@tabler/
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useCurrentDashboard, useDashboardStore } from '../state/dashboardStore';
-import { isWidgetAdmin, useSettings } from '../api/settingsApi';
 import { setWidgetEnabled, useWidgetDefs, useWidgetEntities } from '../api/widgetApi';
 import { useUiStore } from '../state/uiStore';
+import { useWidgetAdmin } from '../state/useWidgetAdmin';
 import type { Entity } from '../widgets/types';
 import { VISUAL_ICON } from '../widgets/visualIcons';
 
@@ -40,8 +40,7 @@ export function WidgetCatalog() {
   const dashboard = useCurrentDashboard();
   const { list: widgetDefinitions } = useWidgetDefs();
   const { data: entities = [] } = useWidgetEntities();
-  const { data: settings } = useSettings();
-  const admin = isWidgetAdmin(settings);
+  const admin = useWidgetAdmin();
   const reload = useDashboardStore((s) => s.reload);
   const queryClient = useQueryClient();
   const toggle = useMutation({
@@ -85,8 +84,8 @@ export function WidgetCatalog() {
         {admin && (
           <Alert id="catalog-admin-note" variant="light" color="brand" icon={<IconFlask size={16} />} p="xs">
             <Text size="xs">
-              Widget admin is on in this environment. Switch a widget off to hide it from every dashboard, or on to
-              release it. Prod changes go through a Liquibase changeset.
+              You are an admin, and widget admin is on in this environment. Switch a widget off to hide it from every
+              dashboard, or on to release it; the pencil edits it. Prod changes go through a Liquibase changeset.
             </Text>
             {toggle.error && (
               <Text size="xs" c="red" mt={4}>

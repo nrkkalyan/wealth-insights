@@ -44,7 +44,7 @@ java -jar api/target/omega-insights-api-0.0.1-SNAPSHOT.jar
 |---|---|---|
 | GET | `/api/settings` | Public application settings (app name, locale, currency, ...) |
 | GET | `/api/widgets` | Catalog of enabled widgets (id, title, description, entity, visual, visualLabel, size, enabled); `?all=true` adds disabled ones (widget admin only) |
-| PUT | `/api/widgets/{id}/enabled` | Switch a widget on or off: `{"enabled": false}` (widget admin only, otherwise 403) |
+| PUT | `/api/widgets/{id}/enabled` | Switch a widget on or off: `{"enabled": false}` (admins only, where widget admin is on; otherwise 403) |
 | GET | `/api/widget-entities` | Catalog groups, in display order |
 | GET | `/api/widgets/{id}/data` | What the widget draws: `kind` = `kpi`, `category`, `series` or `table` |
 | GET | `/api/widgets/{id}/details?category=` | The records behind the widget, optionally narrowed to one category |
@@ -59,35 +59,65 @@ java -jar api/target/omega-insights-api-0.0.1-SNAPSHOT.jar
 | POST | `/api/widget-editor/preview` | What a widget would show with the changes: both queries run read-only, at most 200 rows |
 | GET | `/api/widget-editor/widgets/{id}/changeset` | A Liquibase changeset that makes the widget the same in another environment |
 | GET | `/api/records/{view}/{id}` | One record in full: `customer` (profile, accounts, allocation, portfolios, top holdings), `account` (profile, portfolios, allocation, holdings) or `instrument` (profile, positions, exposure by customer segment) |
-| GET | `/api/users` | Demo users |
-| GET | `/api/users/{id}/dashboard` | The user's widgets and grid layout (built from the role template the first time) |
-| PUT | `/api/users/{id}/dashboard` | Save widgets and layout |
-| DELETE | `/api/users/{id}/dashboard` | Reset to the role template; returns the new dashboard |
+| GET | `/api/session` | Who is signed in (name, role, access role, `canManageWidgets`); 401 when nobody is |
+| POST | `/api/session` | Sign in: `{"userId": "u-alex"}`; 401 for an unknown user id |
+| DELETE | `/api/session` | Sign out |
+| GET | `/api/users/{id}/dashboard` | The signed-in user's widgets and grid layout (built from the role template the first time); 403 for anyone else's |
+| PUT | `/api/users/{id}/dashboard` | Save widgets and layout (own dashboard only) |
+| DELETE | `/api/users/{id}/dashboard` | Reset to the role template; returns the new dashboard (own dashboard only) |
+
+Every API call needs a signed-in user (otherwise 401), except signing in and `GET /api/settings`.
 
 ## Database
 
 Everything the page shows comes from the database: the schema and all seed data are Liquibase changesets in
 [`api/src/main/resources/db/changelog`](api/src/main/resources/db/changelog), listed in `db.changelog-master.yaml`.
 
-| Folder | Contents |
-|---|---|
-| `schema/` | Tables and views, one file per area (reference, investment, views, settings, widgets, users) |
-| `data/` | Seed data, one formatted-SQL file per data set: `segment.sql`, `customer.sql`, `holding.sql`, `widget.sql`, `app-user.sql`, ... |
+| Folder | Contents | Runs in |
+|---|---|---|
+| `common/schema/` | One file per table, numbered in creation order (`08-customer.sql`, `11-holding.sql`, ...): the table with its indexes, child tables and views. The views that total up holdings over several tables (`v_customer_row`, `v_account_row`, `v_portfolio_row`, `v_instrument_row`, `v_customer_sector_row`, `v_concentrated_portfolio`) are in `14-investment-views.sql`, after the tables they read | every environment |
+| `common/data/` | What production needs: reference data (`segment.sql`, `risk-profile.sql`, ...), settings, the widget catalog, builder options, record views, access roles | every environment |
+| `mock/` | Demo data only (inserts, no tables), each file named `*-mock-data.sql`: instruments, customers, accounts, portfolios, holdings, monthly AUM, the demo users and their default widgets | only with the `mock` context |
+
+The mock includes in `db.changelog-master.yaml` carry `contextFilter: mock`. `application.properties` runs with
+`spring.liquibase.contexts=mock`; the prod profile sets `prod`, so a prod database gets the common changesets and
+no demo data (prod users and data come from elsewhere). Each changeset names the path it was first applied under
+(`logicalFilePath:` on its `--changeset` line), so databases created before the files moved are not re-run; keep
+that attribute if a file moves again. A new changeset goes in `common/` (or `mock/` with `contextFilter: mock` on
+its include) and needs no `logicalFilePath`.
+
+Each table is created only if it does not exist yet (a precondition; otherwise Liquibase marks it as run), so a
+database made before the schema was split per table keeps its tables. Views are `CREATE OR REPLACE` with
+`runOnChange`: edit a view in its file and it is replaced on the next start. To change a table, add a new changeset
+with an `ALTER TABLE` at the end of that table's file; never edit an applied `CREATE TABLE`.
 
 - **Widgets are rows in `widget`.** Each holds its catalog text, size, visual, value format, and the SQL behind it:
   `data_query` (what it draws) and `detail_query` (the records behind it, which may use `:category`).
   Table columns are in `column_set_column`, KPI colours in `widget_status_band`, catalog groups in `widget_entity`
   and visual names in `widget_visual`. The Java code only runs these queries; to add or change a widget, add a
   changeset with an `INSERT` or `UPDATE`.
+- **Users and access roles.** Every user has an access role (`app_user.access_role`, from the `access_role` table).
+  *Admins* (`manage_widgets = TRUE`) may switch widgets on and off, build them and edit them; *business users* only
+  use their dashboards: they see no builder, no *Edit widget* and no switches, and the API answers 403 if they try.
+  Both conditions apply: the user is an admin **and** widget admin is on in the environment, so in prod nobody
+  manages widgets from the page. The demo admin is Robin Berg (`u-admin`); the other demo users are business users.
+  Give someone admin rights with a changeset: `UPDATE app_user SET access_role = 'admin' WHERE id = '...';`.
+- **Signing in.** The page opens on a login page that asks for a user id only (`u-alex`, `u-sam`, `u-jordan` are
+  business users, `u-admin` is the admin); single sign-on (SSO) will replace it. Signing in keeps the user in the
+  server session (a new session id each time; the cookie is HttpOnly and SameSite=Lax, and lasts 8 hours idle).
+  Every API call needs a signed-in user, and a user only opens their own dashboard. *Sign out* is in the user menu;
+  when the session ends the page returns to the login page. With no password, anyone who knows a user id can sign
+  in as that user: this is a stand-in until SSO, which will only change how the user id gets into the session
+  (`SessionController` and `CurrentUser`).
 - **Switching widgets on and off.** `widget.enabled` decides whether a widget is live. A disabled widget is hidden
   from the catalog and from every dashboard (its place on a dashboard is kept and comes back when it is re-enabled),
   and its data endpoints answer 404. Where `omega.widgets.admin-enabled=true` (the default, for dev and test) the
-  "Add widget" panel shows an On/Off switch on every widget. The `prod` profile
+  "Add widget" panel shows admins an On/Off switch on every widget. The `prod` profile
   (`--spring.profiles.active=prod`, see `application-prod.properties`) turns that off, and the H2 console with it;
   there a widget is released with a changeset, e.g. `UPDATE widget SET enabled = TRUE WHERE widget_id = '...';`.
   A new widget can be added with `enabled = FALSE`, tested in a test environment by switching it on there, then
   released to prod with that changeset.
-- **Custom widgets (widget builder).** Where widget admin is on, the header has a *Widget builder* button. It opens
+- **Custom widgets (widget builder).** For admins, where widget admin is on, the header has a *Widget builder* button. It opens
   a page where you pick the records (a source), how to show them (number, bars, donut, trend, table), what to
   calculate (count, sum, average, ...), a grouping or date, and an optional filter, with a live preview. The server
   writes the SQL itself, only from names in `widget_source`, `widget_source_field` and `widget_aggregate`; a filter
@@ -95,7 +125,7 @@ Everything the page shows comes from the database: the schema and all seed data 
   of `widget` plus `widget_builder_spec` in that environment's database. To take one to prod, use *Liquibase
   changeset* on the builder page: save the text as a new changeset file; the widget arrives switched off.
   To offer more data in the builder, add rows to `widget_source` / `widget_source_field` in a new changeset.
-- **Editing widgets (widget editor).** Where widget admin is on, *Edit widget* in a widget's ⋯ menu, or the
+- **Editing widgets (widget editor).** For admins, where widget admin is on, *Edit widget* in a widget's ⋯ menu, or the
   pencil on its card in *Add widget*, opens it for editing. Custom widgets open in the widget builder. Built-in
   widgets open in the widget editor, where everything about them can change: title, description, catalog group,
   visual, number format, size, the SQL of the widget and of the records behind it, the columns of both tables
@@ -106,6 +136,12 @@ Everything the page shows comes from the database: the schema and all seed data 
   widget's own (`widget-<id>-table` / `widget-<id>-detail`). Prod is changed with the *Liquibase changeset* the
   editor exports. The SQL runs with the application's database rights, which is one reason the editor exists only
   where widget admin is on.
+- **Customers by sector.** Sector belongs to instruments, so a customer is in every sector they hold. The view
+  `v_customer_sector_row` has one row per customer and sector held: holdings, exposure (market value) and that
+  sector's share of the customer's holdings. The *Customers by sector* widget (Customer group) counts the customers
+  holding each sector; a click on a bar lists them, and a click on a row opens the customer.
+  Holdings carry their instrument's sector too (`v_holding_row.sector`), so in the widget builder the *Holdings*
+  source offers *Sector* to group by, filter on or show as a column.
 - **Customer, account and instrument views.** Customer names, account ids and instruments in any table (widgets, details, maximized
   views, builder tables) are links that open that customer or account in full, on top of what you were looking at;
   links inside lead on, and Back returns. What a view shows is in `record_view` (the header query and its fields)

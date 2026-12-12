@@ -1,16 +1,20 @@
-// User and dashboard endpoints of the Spring Boot API:
-//   GET    /api/users                  -> demo users
+// The signed-in user's dashboard (only their own; who is signed in comes from sessionApi):
 //   GET    /api/users/{id}/dashboard   -> the user's dashboard (built from the role template the first time)
 //   PUT    /api/users/{id}/dashboard   -> save it
 //   DELETE /api/users/{id}/dashboard   -> reset to the role template; returns the new dashboard
-import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from './client';
 
 export interface AppUser {
   id: string;
   name: string;
+  /** Their job, shown under their name; it also picks their default widgets. */
   role: string;
   initials: string;
+  /** What they may do: an access role code (admin, business). */
+  accessRole: string;
+  accessRoleLabel: string;
+  /** Admins may manage widgets (switch, build, edit) where widget admin is on; business users never. */
+  canManageWidgets: boolean;
 }
 
 export interface GridItem {
@@ -33,8 +37,6 @@ export interface Dashboard {
 
 const enc = encodeURIComponent;
 
-export const fetchUsers = () => apiFetch<AppUser[]>('/users');
-
 export const fetchDashboard = (userId: string) => apiFetch<Dashboard>(`/users/${enc(userId)}/dashboard`);
 
 export const saveDashboard = (userId: string, dashboard: Dashboard) =>
@@ -42,5 +44,3 @@ export const saveDashboard = (userId: string, dashboard: Dashboard) =>
 
 export const resetDashboard = (userId: string) =>
   apiFetch<Dashboard>(`/users/${enc(userId)}/dashboard`, { method: 'DELETE' });
-
-export const useUsers = () => useQuery({ queryKey: ['users'], queryFn: fetchUsers, staleTime: Infinity });

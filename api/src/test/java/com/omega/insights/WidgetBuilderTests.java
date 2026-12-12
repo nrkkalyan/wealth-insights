@@ -14,12 +14,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(AsAdmin.class)
 class WidgetBuilderTests {
 
     @Autowired
@@ -71,6 +73,24 @@ class WidgetBuilderTests {
                 .andExpect(jsonPath("$.data.kind").value("table"))
                 .andExpect(jsonPath("$.data.columns[1].key").value("exposure"))
                 .andExpect(jsonPath("$.data.rows.length()").value(5));
+    }
+
+    @Test
+    void groupsAndFiltersHoldingsBySector() throws Exception {
+        mvc.perform(get("/api/widget-builder/sources/holdings/values").param("field", "sector"))
+                .andExpect(jsonPath("$").value(hasItem("Technology")));
+        postJson("/api/widget-builder/preview", """
+                {"source":"holdings","visual":"hbar","aggregate":"sum","measureField":"market_value",
+                 "groupField":"sector"}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.kind").value("category"))
+                .andExpect(jsonPath("$.data.items[*].label").value(hasItem("Technology")))
+                .andExpect(jsonPath("$.sql").value(containsString("GROUP BY sector")));
+        postJson("/api/widget-builder/preview", """
+                {"source":"holdings","visual":"table","tableColumns":["customer","ticker","sector","market_value"],
+                 "filterField":"sector","filterValue":"Energy","sortField":"market_value","limit":5}""")
+                .andExpect(jsonPath("$.data.columns[2].key").value("sector"))
+                .andExpect(jsonPath("$.data.rows[0].sector").value("Energy"));
     }
 
     @Test

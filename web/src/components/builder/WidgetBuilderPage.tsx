@@ -350,8 +350,8 @@ function ChangesetModal({ widgetId, opened, onClose }: { widgetId: string; opene
     <Modal id="builder-changeset-modal" opened={opened} onClose={onClose} title="Liquibase changeset" size="xl">
       <Stack id="builder-changeset" gap="sm">
         <Text size="sm">
-          Save this as a new file under <Code>api/src/main/resources/db/changelog/</Code> and add it at the end of{' '}
-          <Code>db.changelog-master.yaml</Code>. The widget arrives switched off; release it with the{' '}
+          Save this as a new file under <Code>api/src/main/resources/db/changelog/common/data/</Code> and add it at the
+          end of <Code>db.changelog-master.yaml</Code>. The widget arrives switched off; release it with the{' '}
           <Code>UPDATE</Code> in the comment.
         </Text>
         {changeset.error && (

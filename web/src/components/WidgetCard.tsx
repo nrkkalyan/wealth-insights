@@ -9,10 +9,10 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { isWidgetAdmin, useSettings } from '../api/settingsApi';
 import { widgetDataKey } from '../api/widgetApi';
 import { useDashboardStore } from '../state/dashboardStore';
 import { useUiStore } from '../state/uiStore';
+import { useWidgetAdmin } from '../state/useWidgetAdmin';
 import type { WidgetDefinition } from '../widgets/types';
 import { WidgetBody } from './WidgetBody';
 
@@ -26,8 +26,7 @@ export function WidgetCard({ instanceId, def }: Props) {
   const openDetails = useUiStore((s) => s.openDetails);
   const maximize = useUiStore((s) => s.maximize);
   const editWidget = useUiStore((s) => s.editWidget);
-  const { data: settings } = useSettings();
-  const admin = isWidgetAdmin(settings);
+  const admin = useWidgetAdmin();
   const queryClient = useQueryClient();
   // Instance ids are unique on the dashboard (the same widget can be added twice).
   const id = `widget-${instanceId}`;

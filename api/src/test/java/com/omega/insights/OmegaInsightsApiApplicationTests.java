@@ -7,18 +7,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static com.omega.insights.AsAdmin.signedInAs;
 
 import com.omega.insights.widget.WidgetCatalog;
 import com.omega.insights.widget.WidgetDefinition;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(AsAdmin.class)
 class OmegaInsightsApiApplicationTests {
 
     @Autowired
@@ -95,9 +98,7 @@ class OmegaInsightsApiApplicationTests {
 
     @Test
     void dashboardStartsFromRoleTemplateAndCanBeSavedAndReset() throws Exception {
-        mvc.perform(get("/api/users")).andExpect(jsonPath("$", hasSize(3)));
-
-        mvc.perform(get("/api/users/u-jordan/dashboard"))
+        mvc.perform(get("/api/users/u-jordan/dashboard").with(signedInAs("u-jordan")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.widgets", hasSize(6)))
                 .andExpect(jsonPath("$.widgets[0].instanceId").value(startsWith("total-aum--")));
@@ -106,20 +107,20 @@ class OmegaInsightsApiApplicationTests {
                 {"widgets":[{"instanceId":"price-movers--abc123","widgetId":"price-movers"}],
                  "layout":[{"i":"price-movers--abc123","x":0,"y":0,"w":6,"h":8}]}
                 """;
-        mvc.perform(put("/api/users/u-jordan/dashboard").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(put("/api/users/u-jordan/dashboard").with(signedInAs("u-jordan")).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/users/u-jordan/dashboard"))
+        mvc.perform(get("/api/users/u-jordan/dashboard").with(signedInAs("u-jordan")))
                 .andExpect(jsonPath("$.widgets", hasSize(1)))
                 .andExpect(jsonPath("$.layout[0].w").value(6));
 
-        mvc.perform(delete("/api/users/u-jordan/dashboard"))
+        mvc.perform(delete("/api/users/u-jordan/dashboard").with(signedInAs("u-jordan")))
                 .andExpect(jsonPath("$.widgets", hasSize(6)));
     }
 
     @Test
     void disabledWidgetIsHiddenAndComesBackWhenReEnabled() throws Exception {
         String sam = "/api/users/u-sam/dashboard";
-        String samDashboard = mvc.perform(get(sam)).andExpect(jsonPath("$.widgets", hasSize(7)))
+        String samDashboard = mvc.perform(get(sam).with(signedInAs("u-sam"))).andExpect(jsonPath("$.widgets", hasSize(7)))
                 .andReturn().getResponse().getContentAsString();
         try {
             mvc.perform(put("/api/widgets/price-movers/enabled").contentType(MediaType.APPLICATION_JSON)
@@ -134,23 +135,23 @@ class OmegaInsightsApiApplicationTests {
             mvc.perform(get("/api/widgets/price-movers/data")).andExpect(status().isNotFound());
 
             // Hidden from the dashboard; saving what the page sees keeps its row for later.
-            String visible = mvc.perform(get(sam)).andExpect(jsonPath("$.widgets", hasSize(6)))
+            String visible = mvc.perform(get(sam).with(signedInAs("u-sam"))).andExpect(jsonPath("$.widgets", hasSize(6)))
                     .andReturn().getResponse().getContentAsString();
-            mvc.perform(put(sam).contentType(MediaType.APPLICATION_JSON).content(visible))
+            mvc.perform(put(sam).with(signedInAs("u-sam")).contentType(MediaType.APPLICATION_JSON).content(visible))
                     .andExpect(status().isOk());
 
             String withDisabled = """
                     {"widgets":[{"instanceId":"price-movers--zz1","widgetId":"price-movers"}],
                      "layout":[{"i":"price-movers--zz1","x":0,"y":0,"w":6,"h":8}]}
                     """;
-            mvc.perform(put(sam).contentType(MediaType.APPLICATION_JSON).content(withDisabled))
+            mvc.perform(put(sam).with(signedInAs("u-sam")).contentType(MediaType.APPLICATION_JSON).content(withDisabled))
                     .andExpect(status().isBadRequest());
         } finally {
             mvc.perform(put("/api/widgets/price-movers/enabled").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"enabled\":true}")).andExpect(status().isOk());
         }
-        mvc.perform(get(sam)).andExpect(jsonPath("$.widgets", hasSize(7)));
-        mvc.perform(put(sam).contentType(MediaType.APPLICATION_JSON).content(samDashboard))
+        mvc.perform(get(sam).with(signedInAs("u-sam"))).andExpect(jsonPath("$.widgets", hasSize(7)));
+        mvc.perform(put(sam).with(signedInAs("u-sam")).contentType(MediaType.APPLICATION_JSON).content(samDashboard))
                 .andExpect(status().isOk());
     }
 
@@ -159,7 +160,7 @@ class OmegaInsightsApiApplicationTests {
         String body = """
                 {"widgets":[{"instanceId":"x--1","widgetId":"nope"}],"layout":[{"i":"x--1","x":0,"y":0,"w":3,"h":3}]}
                 """;
-        mvc.perform(put("/api/users/u-sam/dashboard").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(put("/api/users/u-sam/dashboard").with(signedInAs("u-sam")).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
     }
 }

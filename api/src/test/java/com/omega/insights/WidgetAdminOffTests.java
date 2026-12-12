@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -16,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /** As in prod: widgets cannot be switched on or off through the API. */
 @SpringBootTest(properties = "omega.widgets.admin-enabled=false")
 @AutoConfigureMockMvc
+@Import(AsAdmin.class)
 class WidgetAdminOffTests {
 
     @Autowired
@@ -28,6 +30,8 @@ class WidgetAdminOffTests {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/widgets").param("all", "true")).andExpect(status().isForbidden());
         mvc.perform(get("/api/settings")).andExpect(jsonPath("$['widgets.admin-enabled']").value("false"));
+        // Requests here are signed in as an admin: even admins may not, the environment does not allow it.
+        mvc.perform(get("/api/session")).andExpect(jsonPath("$.canManageWidgets").value(false));
     }
 
     @Test

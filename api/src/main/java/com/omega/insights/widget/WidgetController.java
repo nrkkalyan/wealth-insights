@@ -1,9 +1,9 @@
 package com.omega.insights.widget;
 
+import com.omega.insights.access.WidgetAdminAccess;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,18 +20,17 @@ public class WidgetController {
 
     private final WidgetCatalog catalog;
     private final WidgetService service;
-    private final boolean adminEnabled;
+    private final WidgetAdminAccess access;
 
-    public WidgetController(WidgetCatalog catalog, WidgetService service,
-                            @Value("${omega.widgets.admin-enabled:false}") boolean adminEnabled) {
+    public WidgetController(WidgetCatalog catalog, WidgetService service, WidgetAdminAccess access) {
         this.catalog = catalog;
         this.service = service;
-        this.adminEnabled = adminEnabled;
+        this.access = access;
     }
 
     /**
      * The catalog: metadata of the enabled widgets, in display order.
-     * With all=true, disabled widgets are included too (for switching them on); only where widget admin is on.
+     * With all=true, disabled widgets are included too (for switching them on); admins only, where widget admin is on.
      */
     @GetMapping("/widgets")
     public List<WidgetDefinition.WidgetMeta> catalog(@RequestParam(defaultValue = "false") boolean all) {
@@ -58,7 +57,7 @@ public class WidgetController {
 
     public record EnabledRequest(@NotNull Boolean enabled) {}
 
-    /** Switches a widget on or off; returns its catalog entry. Only where widget admin is on. */
+    /** Switches a widget on or off; returns its catalog entry. Admins only, where widget admin is on. */
     @PutMapping("/widgets/{id}/enabled")
     public WidgetDefinition.WidgetMeta setEnabled(@PathVariable String id, @Valid @RequestBody EnabledRequest body) {
         requireAdmin();
@@ -69,9 +68,6 @@ public class WidgetController {
     }
 
     private void requireAdmin() {
-        if (!adminEnabled) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Widget admin is off here (omega.widgets.admin-enabled=false)");
-        }
+        access.require();
     }
 }

@@ -2,26 +2,29 @@ import { Avatar, Button, Group, Menu, Text, Title, UnstyledButton } from '@manti
 import {
   IconArrowLeft,
   IconChartPie2,
-  IconCheck,
   IconChevronDown,
+  IconLogout2,
   IconPlus,
   IconRestore,
   IconWand,
 } from '@tabler/icons-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { SESSION_KEY, signOut } from '../api/sessionApi';
 import type { AppUser } from '../api/userApi';
 import { useDashboardStore } from '../state/dashboardStore';
 import { useUiStore } from '../state/uiStore';
 
 interface Props {
   appName: string;
-  users: AppUser[];
   user: AppUser;
-  /** Widget admin is on: the widget builder is offered. */
+  /** The user is an admin and widget admin is on here: the widget builder is offered. */
   admin: boolean;
 }
 
-export function AppHeader({ appName, users, user, admin }: Props) {
-  const setCurrentUser = useDashboardStore((s) => s.setCurrentUser);
+export function AppHeader({ appName, user, admin }: Props) {
+  const queryClient = useQueryClient();
+  const saveNow = useDashboardStore((s) => s.saveNow);
+  const clearDashboard = useDashboardStore((s) => s.clear);
   const resetDashboard = useDashboardStore((s) => s.resetDashboard);
   const setCatalogOpen = useUiStore((s) => s.setCatalogOpen);
   const page = useUiStore((s) => s.page);
@@ -37,7 +40,7 @@ export function AppHeader({ appName, users, user, admin }: Props) {
       </Group>
 
       <Group id="app-header-actions" gap="sm" wrap="nowrap">
-        {page === 'builder' ? (
+        {page !== 'dashboard' ? (
           <Button
             variant="outline"
             color="white"
@@ -93,6 +96,7 @@ export function AppHeader({ appName, users, user, admin }: Props) {
                   </Text>
                   <Text size="xs" lh={1.2} c="brand.3">
                     {user.role}
+                    {user.accessRole === 'admin' && ` · ${user.accessRoleLabel}`}
                   </Text>
                 </div>
                 <IconChevronDown size={14} color="white" />
@@ -100,24 +104,25 @@ export function AppHeader({ appName, users, user, admin }: Props) {
             </UnstyledButton>
           </Menu.Target>
           <Menu.Dropdown id="app-header-user-menu">
-            <Menu.Label>Switch user (demo)</Menu.Label>
-            {users.map((u) => (
-              <Menu.Item
-                key={u.id}
-                onClick={() => setCurrentUser(u.id)}
-                leftSection={
-                  <Avatar id={`app-header-user-${u.id}-avatar`} color="brand" radius="xl" size={24}>
-                    {u.initials}
-                  </Avatar>
-                }
-                rightSection={u.id === user.id ? <IconCheck size={14} /> : null}
-              >
-                <Text size="sm">{u.name}</Text>
-                <Text size="xs" c="dimmed">
-                  {u.role}
-                </Text>
-              </Menu.Item>
-            ))}
+            <Menu.Label>
+              Signed in as {user.id} · {user.accessRoleLabel}
+            </Menu.Label>
+            <Menu.Item
+              leftSection={<IconLogout2 size={14} />}
+              onClick={async () => {
+                // Save what is pending while still signed in; then sign out and forget what this user loaded.
+                await saveNow();
+                await signOut().catch(() => undefined);
+                queryClient.setQueryData(SESSION_KEY, null);
+                queryClient.removeQueries({
+                  predicate: (q) => !['settings', 'session'].includes(String(q.queryKey[0])),
+                });
+                clearDashboard();
+                setPage('dashboard');
+              }}
+            >
+              Sign out
+            </Menu.Item>
           </Menu.Dropdown>
         </Menu>
       </Group>

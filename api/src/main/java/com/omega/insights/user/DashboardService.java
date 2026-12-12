@@ -1,5 +1,6 @@
 package com.omega.insights.user;
 
+import com.omega.insights.access.WidgetAdminAccess;
 import com.omega.insights.widget.WidgetCatalog;
 import com.omega.insights.widget.WidgetDefinition;
 import com.omega.insights.widget.WidgetSize;
@@ -12,6 +13,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -27,16 +29,29 @@ public class DashboardService {
     private final AppUserRepository users;
     private final DashboardWidgetRepository widgets;
     private final WidgetCatalog catalog;
+    private final JdbcTemplate jdbc;
+    private final WidgetAdminAccess access;
 
-    public DashboardService(AppUserRepository users, DashboardWidgetRepository widgets, WidgetCatalog catalog) {
+    public DashboardService(AppUserRepository users, DashboardWidgetRepository widgets, WidgetCatalog catalog,
+                            JdbcTemplate jdbc, WidgetAdminAccess access) {
         this.users = users;
         this.widgets = widgets;
         this.catalog = catalog;
+        this.jdbc = jdbc;
+        this.access = access;
     }
 
     @Transactional(readOnly = true)
-    public List<UserDto> users() {
-        return users.findAll().stream().map(UserDto::of).toList();
+    /** The user as the page sees them, with their access role. */
+    public UserDto profile(String userId) {
+        return jdbc.query("""
+                SELECT u.id, u.name, u.role, u.initials, r.code, r.label, r.manage_widgets
+                FROM app_user u JOIN access_role r ON r.code = u.access_role
+                WHERE u.id = ?
+                """, (rs, n) -> new UserDto(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                rs.getString(5), rs.getString(6), access.enabledHere() && rs.getBoolean(7)), userId)
+                .stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown user: " + userId));
     }
 
     /** The user's dashboard, without disabled widgets (their rows are kept, so they come back when re-enabled). */

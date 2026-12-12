@@ -9,11 +9,26 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Called when the server answers 401 (the session ended, e.g. it timed out): the page then shows the login page.
+ * The server knows who is signed in from the session cookie, which the browser sends with every request.
+ */
+let onUnauthorized: (() => void) | null = null;
+
+export const setOnUnauthorized = (handler: (() => void) | null) => {
+  onUnauthorized = handler;
+};
+
 async function send(path: string, init: RequestInit | undefined, accept: string): Promise<Response> {
   const res = await fetch(`/api${path}`, {
     ...init,
-    headers: { Accept: accept, ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
+    headers: {
+      Accept: accept,
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init?.headers,
+    },
   });
+  if (res.status === 401 && path !== '/session') onUnauthorized?.();
   if (!res.ok) {
     let message = `${res.status} ${res.statusText}`;
     try {

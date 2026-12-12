@@ -8,7 +8,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type { DetailSet, Entity, WidgetData, WidgetDefinition } from '../widgets/types';
 import { apiFetch } from './client';
-import { isWidgetAdmin, useSettings } from './settingsApi';
+import { useDashboardStore } from '../state/dashboardStore';
+import { useWidgetAdmin } from '../state/useWidgetAdmin';
 
 const enc = encodeURIComponent;
 
@@ -27,17 +28,18 @@ const fetchWidgetDetails = (widgetId: string, category?: string) =>
 export const widgetDataKey = (widgetId: string) => ['widget', widgetId, 'data'] as const;
 
 /**
- * The widget catalog. Where widget admin is on it includes disabled widgets, so they can be switched on.
+ * The widget catalog. For an admin, where widget admin is on, it includes disabled widgets, so they can be switched on.
  * It only changes when a widget is switched, which refetches it, so it is otherwise fetched once.
  */
 export function useWidgetCatalog() {
-  const { data: settings } = useSettings();
-  const all = isWidgetAdmin(settings);
+  const all = useWidgetAdmin();
+  const userId = useDashboardStore((s) => s.currentUserId);
   return useQuery({
-    queryKey: ['widgets', all],
+    // Per user: what the catalog holds depends on whether they may manage widgets.
+    queryKey: ['widgets', all, userId],
     queryFn: () => fetchWidgetCatalog(all),
     staleTime: Infinity,
-    enabled: !!settings,
+    enabled: !!userId,
   });
 }
 

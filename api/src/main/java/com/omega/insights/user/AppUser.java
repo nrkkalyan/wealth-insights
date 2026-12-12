@@ -23,6 +23,10 @@ public class AppUser {
     private String role;
     private String initials;
 
+    /** What the user may do: an access_role code (admin, business). */
+    @Column(name = "access_role")
+    private String accessRole;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "app_user_default_widget", joinColumns = @JoinColumn(name = "user_id"))
     @OrderColumn(name = "position")
@@ -46,6 +50,7 @@ public class AppUser {
     public String getName() { return name; }
     public String getRole() { return role; }
     public String getInitials() { return initials; }
+    public String getAccessRole() { return accessRole; }
     public List<String> getDefaultWidgets() { return defaultWidgets; }
     public boolean isDashboardInitialized() { return dashboardInitialized; }
     public void setDashboardInitialized(boolean dashboardInitialized) { this.dashboardInitialized = dashboardInitialized; }

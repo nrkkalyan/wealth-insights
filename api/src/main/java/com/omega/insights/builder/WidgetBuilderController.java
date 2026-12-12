@@ -1,8 +1,8 @@
 package com.omega.insights.builder;
 
+import com.omega.insights.access.WidgetAdminAccess;
 import jakarta.validation.Valid;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -15,20 +15,18 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
-/** The widget builder. Like switching widgets on and off, it is only available where widget admin is on. */
+/** The widget builder. Like switching widgets on and off, it is for admins only, where widget admin is on. */
 @RestController
 @RequestMapping("/api/widget-builder")
 public class WidgetBuilderController {
 
     private final BuilderService service;
-    private final boolean adminEnabled;
+    private final WidgetAdminAccess access;
 
-    public WidgetBuilderController(BuilderService service,
-                                   @Value("${omega.widgets.admin-enabled:false}") boolean adminEnabled) {
+    public WidgetBuilderController(BuilderService service, WidgetAdminAccess access) {
         this.service = service;
-        this.adminEnabled = adminEnabled;
+        this.access = access;
     }
 
     /** Sources with their fields, aggregates and visuals. */
@@ -86,9 +84,6 @@ public class WidgetBuilderController {
     }
 
     private void requireAdmin() {
-        if (!adminEnabled) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "The widget builder is off here (omega.widgets.admin-enabled=false)");
-        }
+        access.require();
     }
 }

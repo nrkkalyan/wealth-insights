@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,6 +28,7 @@ import tools.jackson.databind.node.ObjectNode;
 /** The widget editor changes seeded widgets, so it gets a database of its own. */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:omega-editor-test;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
+@Import(AsAdmin.class)
 class WidgetEditorTests {
 
     @Autowired
@@ -106,7 +108,8 @@ class WidgetEditorTests {
         ((ObjectNode) w.get("size")).put("minW", 5);
 
         // A dashboard that shows the widget (its first load comes from the role's defaults).
-        mvc.perform(get("/api/users/" + firstUser() + "/dashboard")).andExpect(status().isOk());
+        mvc.perform(get("/api/users/" + firstUser() + "/dashboard").with(AsAdmin.signedInAs(firstUser())))
+                .andExpect(status().isOk());
 
         send(put("/api/widget-editor/widgets/top-customers"), w)
                 .andExpect(status().isOk())

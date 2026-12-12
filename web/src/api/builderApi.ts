@@ -60,7 +60,11 @@ const enc = encodeURIComponent;
 const BASE = '/widget-builder';
 
 export const useBuilderOptions = () =>
-  useQuery({ queryKey: ['builder', 'options'], queryFn: () => apiFetch<BuilderOptions>(`${BASE}/options`), staleTime: Infinity });
+  useQuery({
+    queryKey: ['builder', 'options'],
+    queryFn: () => apiFetch<BuilderOptions>(`${BASE}/options`),
+    staleTime: Infinity,
+  });
 
 export const useFilterValues = (source: string, field: string | null | undefined) =>
   useQuery({

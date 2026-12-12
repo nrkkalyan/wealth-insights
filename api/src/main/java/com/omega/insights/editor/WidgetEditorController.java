@@ -1,8 +1,7 @@
 package com.omega.insights.editor;
 
+import com.omega.insights.access.WidgetAdminAccess;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -11,23 +10,21 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
- * The widget editor: changes the widgets that come with the app, SQL included. Like the widget builder it is only
- * available where widget admin is on; prod gets the changes as a Liquibase changeset.
+ * The widget editor: changes the widgets that come with the app, SQL included. Like the widget builder it is for
+ * admins only, and only where widget admin is on; prod gets the changes as a Liquibase changeset.
  */
 @RestController
 @RequestMapping("/api/widget-editor")
 public class WidgetEditorController {
 
     private final WidgetEditorService service;
-    private final boolean adminEnabled;
+    private final WidgetAdminAccess access;
 
-    public WidgetEditorController(WidgetEditorService service,
-                                  @Value("${omega.widgets.admin-enabled:false}") boolean adminEnabled) {
+    public WidgetEditorController(WidgetEditorService service, WidgetAdminAccess access) {
         this.service = service;
-        this.adminEnabled = adminEnabled;
+        this.access = access;
     }
 
     /** Record types, visuals and record views to pick from. */
@@ -65,9 +62,6 @@ public class WidgetEditorController {
     }
 
     private void requireAdmin() {
-        if (!adminEnabled) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "The widget editor is off here (omega.widgets.admin-enabled=false)");
-        }
+        access.require();
     }
 }

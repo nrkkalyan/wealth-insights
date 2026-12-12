@@ -1,8 +1,7 @@
 // The current user's dashboard. The server owns it (GET/PUT/DELETE /api/users/{id}/dashboard);
 // edits apply here first so dragging stays instant, then are saved after a short pause.
-// Only the chosen user id is kept in the browser (localStorage).
+// The user is the signed-in one (GET /api/session); nothing is kept in the browser.
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import {
   fetchDashboard,
   resetDashboard as resetDashboardApi,
@@ -75,6 +74,10 @@ interface DashboardState {
   saving: boolean;
   saveError: string | null;
   setCurrentUser: (userId: string) => void;
+  /** Saves any pending change now. */
+  saveNow: () => Promise<void>;
+  /** Forgets the user and their dashboard (after signing out). */
+  clear: () => void;
   load: (userId: string) => Promise<void>;
   /** Saves any pending change, then fetches the dashboard again (e.g. after a widget was switched on or off). */
   reload: () => Promise<void>;
@@ -84,101 +87,94 @@ interface DashboardState {
   resetDashboard: () => Promise<void>;
 }
 
-export const useDashboardStore = create<DashboardState>()(
-  persist(
-    (set, get) => {
-      /** Applies a local edit and schedules the save. */
-      const commit = (dashboard: Dashboard) => {
-        const userId = get().loadedFor;
-        if (!userId) return;
-        set({ dashboard });
-        scheduleSave(userId, dashboard);
-      };
+export const useDashboardStore = create<DashboardState>()((set, get) => {
+  /** Applies a local edit and schedules the save. */
+  const commit = (dashboard: Dashboard) => {
+    const userId = get().loadedFor;
+    if (!userId) return;
+    set({ dashboard });
+    scheduleSave(userId, dashboard);
+  };
 
-      return {
-        currentUserId: null,
-        dashboard: null,
-        loadedFor: null,
-        loadError: null,
-        saving: false,
-        saveError: null,
+  return {
+    currentUserId: null,
+    dashboard: null,
+    loadedFor: null,
+    loadError: null,
+    saving: false,
+    saveError: null,
 
-        setCurrentUser: (userId) => {
-          if (userId === get().currentUserId) return;
-          void flushSave();
-          set({ currentUserId: userId, dashboard: null, loadedFor: null });
-        },
-
-        load: async (userId) => {
-          set({ loadError: null });
-          try {
-            const dashboard = await fetchDashboard(userId);
-            if (get().currentUserId === userId) set({ dashboard, loadedFor: userId });
-          } catch (e) {
-            if (get().currentUserId === userId) set({ loadError: (e as Error).message });
-          }
-        },
-
-        reload: async () => {
-          const userId = get().loadedFor;
-          if (!userId) return;
-          await flushSave();
-          await get().load(userId);
-        },
-
-        addWidget: (def) => {
-          const dash = get().dashboard;
-          if (!dash) return undefined;
-          const instanceId = newInstanceId(def.id);
-          const spot = findSpot(dash.layout, def.size.w, def.size.h);
-          commit({
-            widgets: [...dash.widgets, { instanceId, widgetId: def.id }],
-            layout: [...dash.layout, { i: instanceId, ...spot, w: def.size.w, h: def.size.h }],
-          });
-          return instanceId;
-        },
-
-        removeWidget: (instanceId) => {
-          const dash = get().dashboard;
-          if (!dash) return;
-          commit({
-            widgets: dash.widgets.filter((w) => w.instanceId !== instanceId),
-            layout: dash.layout.filter((l) => l.i !== instanceId),
-          });
-        },
-
-        updateLayout: (layout) => {
-          const dash = get().dashboard;
-          if (!dash) return;
-          const next = layout.map(({ i, x, y, w, h }) => ({ i, x, y, w, h }));
-          // The grid reports its layout on mount too; only save real changes.
-          if (sameLayout(next, dash.layout)) return;
-          commit({ ...dash, layout: next });
-        },
-
-        resetDashboard: async () => {
-          const userId = get().loadedFor;
-          if (!userId) return;
-          pending = null;
-          clearTimeout(timer);
-          try {
-            const dashboard = await resetDashboardApi(userId);
-            if (get().currentUserId === userId) set({ dashboard, saveError: null });
-          } catch (e) {
-            set({ saveError: (e as Error).message });
-          }
-        },
-      };
+    setCurrentUser: (userId) => {
+      if (userId === get().currentUserId) return;
+      void flushSave();
+      set({ currentUserId: userId, dashboard: null, loadedFor: null });
     },
-    {
-      name: 'omega-insights-dashboards',
-      version: 2,
-      partialize: (s) => ({ currentUserId: s.currentUserId }),
-      // Version 1 kept whole layouts in the browser; those now live on the server.
-      migrate: (persisted) => ({ currentUserId: (persisted as { currentUserId?: string })?.currentUserId ?? null }),
+
+    saveNow: () => flushSave(),
+
+    clear: () => set({ currentUserId: null, dashboard: null, loadedFor: null, loadError: null, saveError: null }),
+
+    load: async (userId) => {
+      set({ loadError: null });
+      try {
+        const dashboard = await fetchDashboard(userId);
+        if (get().currentUserId === userId) set({ dashboard, loadedFor: userId });
+      } catch (e) {
+        if (get().currentUserId === userId) set({ loadError: (e as Error).message });
+      }
     },
-  ),
-);
+
+    reload: async () => {
+      const userId = get().loadedFor;
+      if (!userId) return;
+      await flushSave();
+      await get().load(userId);
+    },
+
+    addWidget: (def) => {
+      const dash = get().dashboard;
+      if (!dash) return undefined;
+      const instanceId = newInstanceId(def.id);
+      const spot = findSpot(dash.layout, def.size.w, def.size.h);
+      commit({
+        widgets: [...dash.widgets, { instanceId, widgetId: def.id }],
+        layout: [...dash.layout, { i: instanceId, ...spot, w: def.size.w, h: def.size.h }],
+      });
+      return instanceId;
+    },
+
+    removeWidget: (instanceId) => {
+      const dash = get().dashboard;
+      if (!dash) return;
+      commit({
+        widgets: dash.widgets.filter((w) => w.instanceId !== instanceId),
+        layout: dash.layout.filter((l) => l.i !== instanceId),
+      });
+    },
+
+    updateLayout: (layout) => {
+      const dash = get().dashboard;
+      if (!dash) return;
+      const next = layout.map(({ i, x, y, w, h }) => ({ i, x, y, w, h }));
+      // The grid reports its layout on mount too; only save real changes.
+      if (sameLayout(next, dash.layout)) return;
+      commit({ ...dash, layout: next });
+    },
+
+    resetDashboard: async () => {
+      const userId = get().loadedFor;
+      if (!userId) return;
+      pending = null;
+      clearTimeout(timer);
+      try {
+        const dashboard = await resetDashboardApi(userId);
+        if (get().currentUserId === userId) set({ dashboard, saveError: null });
+      } catch (e) {
+        set({ saveError: (e as Error).message });
+      }
+    },
+  };
+});
 
 const EMPTY: Dashboard = { widgets: [], layout: [] };
 

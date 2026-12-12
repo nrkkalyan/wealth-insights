@@ -1,8 +1,11 @@
 import { Alert, AppShell, Button, Center, Group, Loader, Text, Title } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
-import { useEffect } from 'react';
-import { isWidgetAdmin, useSettings } from './api/settingsApi';
-import { useUsers } from './api/userApi';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, type ReactNode } from 'react';
+import { setOnUnauthorized } from './api/client';
+import { SESSION_KEY, useSession } from './api/sessionApi';
+import { useSettings, type AppSettings } from './api/settingsApi';
+import type { AppUser } from './api/userApi';
 import { useWidgetCatalog, useWidgetEntities } from './api/widgetApi';
 import { AppHeader } from './components/AppHeader';
 import { DashboardGrid } from './components/DashboardGrid';
@@ -12,12 +15,31 @@ import { RecordPanel } from './components/RecordPanel';
 import { WidgetBuilderPage } from './components/builder/WidgetBuilderPage';
 import { WidgetCatalog } from './components/WidgetCatalog';
 import { WidgetEditorPage } from './components/editor/WidgetEditorPage';
+import { LoginPage } from './components/login/LoginPage';
 import { useDashboardStore } from './state/dashboardStore';
 import { useUiStore } from './state/uiStore';
+import { useWidgetAdmin } from './state/useWidgetAdmin';
 
+/** The login page until someone is signed in, then their dashboard. */
 export default function App() {
+  const queryClient = useQueryClient();
   const settings = useSettings();
-  const users = useUsers();
+  const session = useSession();
+
+  // A 401 from any request means the session ended: back to the login page.
+  useEffect(() => {
+    setOnUnauthorized(() => queryClient.setQueryData(SESSION_KEY, null));
+    return () => setOnUnauthorized(null);
+  }, [queryClient]);
+
+  const startupError = settings.error ?? session.error;
+  if (startupError) return <StartupError message={startupError.message} />;
+  if (!settings.data || session.isPending) return <StartupLoading />;
+  if (!session.data) return <LoginPage appName={settings.data['app.name']} />;
+  return <SignedInApp user={session.data} settings={settings.data} />;
+}
+
+function SignedInApp({ user, settings }: { user: AppUser; settings: AppSettings }) {
   const catalog = useWidgetCatalog();
   const entities = useWidgetEntities();
   const currentUserId = useDashboardStore((s) => s.currentUserId);
@@ -27,54 +49,30 @@ export default function App() {
   const loadError = useDashboardStore((s) => s.loadError);
   const saveError = useDashboardStore((s) => s.saveError);
   const page = useUiStore((s) => s.page);
-
-  // Fall back to the first user when none is saved, or the saved one no longer exists.
-  useEffect(() => {
-    if (users.data?.length && !users.data.some((u) => u.id === currentUserId)) setCurrentUser(users.data[0].id);
-  }, [users.data, currentUserId, setCurrentUser]);
-
-  const user = users.data?.find((u) => u.id === currentUserId);
+  const setPage = useUiStore((s) => s.setPage);
+  const admin = useWidgetAdmin();
 
   useEffect(() => {
-    if (user) void load(user.id);
-  }, [user, load]);
+    setCurrentUser(user.id);
+  }, [user.id, setCurrentUser]);
 
-  const startupError = settings.error ?? users.error ?? catalog.error ?? entities.error;
-  if (startupError) {
-    return (
-      <Center id="app-startup-error" h="100vh" p="lg">
-        <Alert
-          id="app-startup-error-message"
-          color="red"
-          title="Cannot reach the API"
-          icon={<IconAlertTriangle />}
-          maw={520}
-        >
-          <Text size="sm" mb="sm">
-            {startupError.message}. Start the Spring Boot API (port 8080) and try again.
-          </Text>
-          <Button size="xs" variant="light" color="red" onClick={() => window.location.reload()}>
-            Retry
-          </Button>
-        </Alert>
-      </Center>
-    );
-  }
+  // The builder and editor are for admins.
+  useEffect(() => {
+    if (!admin && page !== 'dashboard') setPage('dashboard');
+  }, [admin, page, setPage]);
 
-  if (!user || !catalog.data || !entities.data || !settings.data) {
-    return (
-      <Center id="app-startup-loading" h="100vh">
-        <Loader type="dots" />
-      </Center>
-    );
-  }
+  useEffect(() => {
+    if (currentUserId === user.id) void load(user.id);
+  }, [currentUserId, user.id, load]);
 
-  const admin = isWidgetAdmin(settings.data);
+  const startupError = catalog.error ?? entities.error;
+  if (startupError) return <StartupError message={startupError.message} />;
+  if (currentUserId !== user.id || !catalog.data || !entities.data) return <StartupLoading />;
 
   return (
     <AppShell id="app-shell" header={{ height: 64 }} padding="lg">
       <AppShell.Header id="app-header">
-        <AppHeader appName={settings.data['app.name']} users={users.data ?? []} user={user} admin={admin} />
+        <AppHeader appName={settings['app.name']} user={user} admin={admin} />
       </AppShell.Header>
       <AppShell.Main id="app-main" className="main">
         {admin && page === 'builder' ? (
@@ -92,7 +90,7 @@ export default function App() {
                 </Text>
               </div>
               <Text size="xs" c="dimmed">
-                {settings.data['app.data-note']} · amounts in {settings.data['display.currency']}
+                {settings['app.data-note']} · amounts in {settings['display.currency']}
               </Text>
             </Group>
             {saveError && (
@@ -120,5 +118,34 @@ export default function App() {
       <MaximizedWidget />
       <RecordPanel />
     </AppShell>
+  );
+}
+
+function StartupError({ message }: { message: string }): ReactNode {
+  return (
+    <Center id="app-startup-error" h="100vh" p="lg">
+      <Alert
+        id="app-startup-error-message"
+        color="red"
+        title="Cannot reach the API"
+        icon={<IconAlertTriangle />}
+        maw={520}
+      >
+        <Text size="sm" mb="sm">
+          {message}. Start the Spring Boot API (port 8080) and try again.
+        </Text>
+        <Button size="xs" variant="light" color="red" onClick={() => window.location.reload()}>
+          Retry
+        </Button>
+      </Alert>
+    </Center>
+  );
+}
+
+function StartupLoading() {
+  return (
+    <Center id="app-startup-loading" h="100vh">
+      <Loader type="dots" />
+    </Center>
   );
 }

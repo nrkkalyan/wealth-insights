@@ -8,6 +8,7 @@ import { AppHeader } from './components/AppHeader';
 import { DashboardGrid } from './components/DashboardGrid';
 import { DetailsPanel } from './components/DetailsPanel';
 import { MaximizedWidget } from './components/MaximizedWidget';
+import { RecordPanel } from './components/RecordPanel';
 import { WidgetBuilderPage } from './components/builder/WidgetBuilderPage';
 import { WidgetCatalog } from './components/WidgetCatalog';
 import { useDashboardStore } from './state/dashboardStore';
@@ -108,6 +109,7 @@ export default function App() {
       <WidgetCatalog />
       <DetailsPanel />
       <MaximizedWidget />
+      <RecordPanel />
     </AppShell>
   );
 }

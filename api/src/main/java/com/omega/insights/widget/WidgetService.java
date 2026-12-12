@@ -28,7 +28,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class WidgetService {
 
     /** Turns a result row into a map keyed by the camelCase form of each snake_case column name. */
-    private static final RowMapper<Map<String, Object>> RECORD = (rs, n) -> {
+    public static final RowMapper<Map<String, Object>> RECORD = (rs, n) -> {
         ResultSetMetaData meta = rs.getMetaData();
         Map<String, Object> row = new LinkedHashMap<>();
         for (int i = 1; i <= meta.getColumnCount(); i++) {
@@ -52,23 +52,25 @@ public class WidgetService {
         WidgetDefinition def = definition(widgetId);
         List<ColumnSpec> columns = "table".equals(def.dataKind()) ? catalog.columns(def.tableColumnSet()) : List.of();
         List<StatusBand> bands = "kpi".equals(def.dataKind()) ? catalog.statusBands(def.id()) : List.of();
-        return run(def.dataKind(), def.dataQuery(), def.valueFormat(), columns, bands);
+        return run(def.dataKind(), def.dataQuery(), def.valueFormat(), columns, catalog.rowLink(def.tableColumnSet()),
+                bands, new MapSqlParameterSource());
     }
 
     /**
      * Runs a data query and shapes its result by data kind. Also used by the widget builder's preview.
      *
      * @param columns the columns of a table; ignored otherwise
+     * @param rowLink the record view a click on a table row opens, or null
      * @param bands   the status bands of a kpi; ignored otherwise
+     * @param params  named parameters of the query (record views: :id)
      */
     public WidgetData run(String dataKind, String dataQuery, String valueFormat, List<ColumnSpec> columns,
-                          List<StatusBand> bands) {
-        MapSqlParameterSource none = new MapSqlParameterSource();
+                          ColumnSpec.Link rowLink, List<StatusBand> bands, MapSqlParameterSource params) {
         return switch (dataKind) {
-            case "kpi" -> kpi(dataQuery, valueFormat, bands);
-            case "category" -> new WidgetData.Category(jdbc.query(dataQuery, none, ITEM), valueFormat);
-            case "series" -> new WidgetData.Series(jdbc.query(dataQuery, none, ITEM), valueFormat);
-            case "table" -> new WidgetData.Table(columns, jdbc.query(dataQuery, none, RECORD));
+            case "kpi" -> kpi(dataQuery, valueFormat, bands, params);
+            case "category" -> new WidgetData.Category(jdbc.query(dataQuery, params, ITEM), valueFormat);
+            case "series" -> new WidgetData.Series(jdbc.query(dataQuery, params, ITEM), valueFormat);
+            case "table" -> new WidgetData.Table(columns, jdbc.query(dataQuery, params, RECORD), rowLink);
             default -> throw new IllegalStateException("Unknown data kind " + dataKind);
         };
     }
@@ -79,12 +81,14 @@ public class WidgetService {
         String cat = category == null || category.isBlank() ? null : category;
         var params = new MapSqlParameterSource().addValue("category", cat, Types.VARCHAR);
         String title = cat == null ? def.detailTitle() : def.detailTitle() + " · " + cat;
-        return new DetailSet(title, catalog.columns(def.detailColumnSet()), jdbc.query(def.detailQuery(), params, RECORD));
+        return new DetailSet(title, catalog.columns(def.detailColumnSet()), jdbc.query(def.detailQuery(), params, RECORD),
+                catalog.rowLink(def.detailColumnSet()));
     }
 
-    private WidgetData.Kpi kpi(String dataQuery, String valueFormat, List<StatusBand> bands) {
+    private WidgetData.Kpi kpi(String dataQuery, String valueFormat, List<StatusBand> bands,
+                               MapSqlParameterSource params) {
         record Result(long value, String caption) {}
-        Result r = jdbc.query(dataQuery, new MapSqlParameterSource(), (ResultSet rs) -> {
+        Result r = jdbc.query(dataQuery, params, (ResultSet rs) -> {
             if (!rs.next()) return new Result(0, null);
             String caption = rs.getMetaData().getColumnCount() >= 2 ? rs.getString(2) : null;
             return new Result(toLong(rs.getObject(1)), caption);

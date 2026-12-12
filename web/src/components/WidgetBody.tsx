@@ -66,6 +66,6 @@ export function WidgetVisual({
     case 'series':
       return <TrendLineChart points={data.points} format={data.format} />;
     case 'table':
-      return <DataTable columns={data.columns} rows={data.rows} />;
+      return <DataTable columns={data.columns} rows={data.rows} rowLink={data.rowLink} />;
   }
 }

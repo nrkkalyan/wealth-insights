@@ -54,6 +54,7 @@ java -jar api/target/omega-insights-api-0.0.1-SNAPSHOT.jar
 | GET / POST | `/api/widget-builder/widgets` | List / create custom widgets |
 | PUT / DELETE | `/api/widget-builder/widgets/{id}` | Change / delete a custom widget (deleting takes it off every dashboard) |
 | GET | `/api/widget-builder/widgets/{id}/changeset` | A Liquibase changeset that adds the widget to another environment, switched off |
+| GET | `/api/records/{view}/{id}` | One record in full: `customer` (profile, accounts, allocation, portfolios, top holdings), `account` (profile, portfolios, allocation, holdings) or `instrument` (profile, positions, exposure by customer segment) |
 | GET | `/api/users` | Demo users |
 | GET | `/api/users/{id}/dashboard` | The user's widgets and grid layout (built from the role template the first time) |
 | PUT | `/api/users/{id}/dashboard` | Save widgets and layout |
@@ -90,6 +91,15 @@ Everything the page shows comes from the database: the schema and all seed data 
   of `widget` plus `widget_builder_spec` in that environment's database. To take one to prod, use *Liquibase
   changeset* on the builder page: save the text as a new changeset file; the widget arrives switched off.
   To offer more data in the builder, add rows to `widget_source` / `widget_source_field` in a new changeset.
+- **Customer, account and instrument views.** Customer names, account ids and instruments in any table (widgets, details, maximized
+  views, builder tables) are links that open that customer or account in full, on top of what you were looking at;
+  links inside lead on, and Back returns. What a view shows is in `record_view` (the header query and its fields)
+  and `record_view_section` (each section's query, visual and columns; queries take the record's id as `:id`).
+  Which cells link is set per column by `column_set_column.link_view` / `link_key` (and `widget_source_field` for
+  the builder).
+  In tables whose rows are customers, accounts or instruments, a click anywhere on a row opens that record (other
+  links in the row, such as an account's customer, still work): set per table by `column_set.row_link_view` /
+  `row_link_key` (and `widget_source` for the builder).
 - **Settings** are in `app_setting` (app name, locale, reporting currency, concentration limit).
 - **Changing seed data:** Liquibase runs each changeset once, so do not edit an applied file; add a new changeset
   (a new file included in the master changelog). Or, on a dev machine, edit the file and delete the database.

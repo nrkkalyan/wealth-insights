@@ -8,9 +8,12 @@ public record BuilderOptions(List<Source> sources, List<Aggregate> aggregates, L
 
     public record Source(String code, String label, String entity, List<Field> fields) {}
 
-    /** role: dimension, measure, date or attribute. */
+    /**
+     * role: dimension, measure, date or attribute. linkView and linkKey: as a table column, the field opens that
+     * record view with the value of column linkKey.
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Field(String name, String label, String role, String format) {}
+    public record Field(String name, String label, String role, String format, String linkView, String linkKey) {}
 
     public record Aggregate(String code, String label, boolean needsField) {}
 

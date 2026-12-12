@@ -12,7 +12,8 @@ import org.springframework.stereotype.Repository;
 class BuilderRepository {
 
     record SourceRow(String code, String label, String recordNoun, String entity, String viewName,
-                     String detailTitle, String detailColumnSet, String detailOrder) {}
+                     String detailTitle, String detailColumnSet, String detailOrder, String rowLinkView,
+                     String rowLinkKey) {}
 
     record AggregateRow(String code, String label, String sqlFunction, boolean needsField) {}
 
@@ -28,10 +29,12 @@ class BuilderRepository {
 
     List<SourceRow> sources() {
         return jdbc.query("""
-                SELECT code, label, record_noun, entity_code, view_name, detail_title, detail_column_set, detail_order
+                SELECT code, label, record_noun, entity_code, view_name, detail_title, detail_column_set, detail_order,
+                       row_link_view, row_link_key
                 FROM widget_source ORDER BY sort_order
                 """, (rs, n) -> new SourceRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8)));
+                rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9),
+                rs.getString(10)));
     }
 
     Optional<SourceRow> source(String code) {
@@ -40,10 +43,10 @@ class BuilderRepository {
 
     List<BuilderOptions.Field> fields(String sourceCode) {
         return jdbc.query("""
-                SELECT column_name, label, field_role, value_format FROM widget_source_field
+                SELECT column_name, label, field_role, value_format, link_view, link_key FROM widget_source_field
                 WHERE source_code = ? ORDER BY sort_order
                 """, (rs, n) -> new BuilderOptions.Field(rs.getString(1), rs.getString(2), rs.getString(3),
-                rs.getString(4)), sourceCode);
+                rs.getString(4), rs.getString(5), rs.getString(6)), sourceCode);
     }
 
     List<AggregateRow> aggregates() {
@@ -136,13 +139,18 @@ class BuilderRepository {
     /** A table widget's column set has the widget's id; other visuals have none. */
     private String writeColumnSet(String id, String title, BuiltWidget b) {
         if (b.tableColumns().isEmpty()) return null;
-        jdbc.update("INSERT INTO column_set (column_set_id, description) VALUES (?, ?)", id, "Custom widget: " + title);
+        jdbc.update("""
+                INSERT INTO column_set (column_set_id, description, row_link_view, row_link_key) VALUES (?, ?, ?, ?)
+                """, id, "Custom widget: " + title, b.rowLink() == null ? null : b.rowLink().view(),
+                b.rowLink() == null ? null : b.rowLink().key());
         int position = 1;
         for (ColumnSpec c : b.tableColumns()) {
             jdbc.update("""
-                    INSERT INTO column_set_column (column_set_id, position, column_key, header, value_format)
-                    VALUES (?, ?, ?, ?, ?)
-                    """, id, position++, c.key(), c.header(), c.format());
+                    INSERT INTO column_set_column (column_set_id, position, column_key, header, value_format,
+                                                   link_view, link_key)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """, id, position++, c.key(), c.header(), c.format(),
+                    c.link() == null ? null : c.link().view(), c.link() == null ? null : c.link().key());
         }
         return id;
     }

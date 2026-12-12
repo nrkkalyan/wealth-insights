@@ -30,8 +30,10 @@ public sealed interface WidgetData {
 
     record Series(List<Item> points, String format) implements WidgetData {}
 
+    /** rowLink: when set, a click anywhere on a row opens that record view (customer tables). */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record Table(List<ColumnSpec> columns, List<Map<String, Object>> rows, String drillKey) implements WidgetData {
+    record Table(List<ColumnSpec> columns, List<Map<String, Object>> rows, ColumnSpec.Link rowLink)
+            implements WidgetData {
         public Table(List<ColumnSpec> columns, List<Map<String, Object>> rows) {
             this(columns, rows, null);
         }

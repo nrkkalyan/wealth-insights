@@ -11,6 +11,7 @@ record BuiltWidget(
         String valueFormat,
         String dataQuery,
         List<ColumnSpec> tableColumns,
+        ColumnSpec.Link rowLink,
         String detailTitle,
         String detailColumnSet,
         String detailQuery,

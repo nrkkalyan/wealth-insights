@@ -42,3 +42,10 @@ databaseChangeLog:
   - include: { file: schema/007-widget-enabled.sql, relativeToChangelogFile: true }
   - include: { file: schema/008-widget-builder-tables.sql, relativeToChangelogFile: true }
   - include: { file: data/widget-builder.sql, relativeToChangelogFile: true }
+  - include: { file: schema/009-record-view-tables.sql, relativeToChangelogFile: true }
+  - include: { file: data/record-view.sql, relativeToChangelogFile: true }
+  - include: { file: schema/010-row-link.sql, relativeToChangelogFile: true }
+  - include: { file: data/row-link.sql, relativeToChangelogFile: true }
+  - include: { file: data/row-link-account.sql, relativeToChangelogFile: true }
+  - include: { file: schema/011-holding-instrument-id.sql, relativeToChangelogFile: true }
+  - include: { file: data/record-view-instrument.sql, relativeToChangelogFile: true }

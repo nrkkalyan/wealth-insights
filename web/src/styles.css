@@ -281,3 +281,13 @@ body {
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* Tables whose rows open a record (customers): the whole row is the link. */
+.row-link {
+  cursor: pointer;
+}
+
+.row-link:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}

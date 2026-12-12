@@ -17,7 +17,9 @@ import {
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { formatValue, isNumericFormat } from '../lib/format';
-import type { ColumnSpec, Row } from '../widgets/types';
+import { useUiStore } from '../state/uiStore';
+import type { ColumnLink, ColumnSpec, Row } from '../widgets/types';
+import { RecordLink } from './RecordLink';
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -39,9 +41,12 @@ interface Props {
   /** Show a search box and pager (details views). Compact widget tables hide them. */
   interactive?: boolean;
   pageSize?: number;
+  /** A click anywhere on a row opens this record view; cells linking to the same view then show plain text. */
+  rowLink?: ColumnLink;
 }
 
-export function DataTable({ columns, rows, interactive = false, pageSize = 25 }: Props) {
+export function DataTable({ columns, rows, interactive = false, pageSize = 25, rowLink }: Props) {
+  const openRecord = useUiStore((s) => s.openRecord);
   const columnDefs = useMemo(
     () =>
       helper.columns(
@@ -51,11 +56,20 @@ export function DataTable({ columns, rows, interactive = false, pageSize = 25 }:
             header: spec.header,
             sortFn: isNumericFormat(spec.format) ? 'basic' : 'alphanumeric',
             sortDescFirst: isNumericFormat(spec.format),
-            cell: (info) => formatValue(info.getValue(), spec.format),
+            cell: (info) => {
+              const text = formatValue(info.getValue(), spec.format);
+              return spec.link && spec.link.view !== rowLink?.view ? (
+                <RecordLink link={spec.link} id={info.row.original[spec.link.key]}>
+                  {text}
+                </RecordLink>
+              ) : (
+                text
+              );
+            },
           }),
         ),
       ),
-    [columns],
+    [columns, rowLink?.view],
   );
   const specById = useMemo(() => new Map(columns.map((c) => [c.key, c])), [columns]);
 
@@ -119,24 +133,45 @@ export function DataTable({ columns, rows, interactive = false, pageSize = 25 }:
             ))}
           </Table.Thead>
           <Table.Tbody>
-            {table.getRowModel().rows.map((row) => (
-              <Table.Tr key={row.id}>
-                {row.getAllCells().map((cell) => {
-                  const spec = specById.get(cell.column.id);
-                  const value = cell.getValue();
-                  const signed = spec?.format === 'signedCurrency' || spec?.format === 'signedPercent';
-                  return (
-                    <Table.Td
-                      key={cell.id}
-                      style={{ textAlign: isNumericFormat(spec?.format) ? 'right' : 'left', whiteSpace: 'nowrap' }}
-                      className={signed && typeof value === 'number' ? (value < 0 ? 'neg' : value > 0 ? 'pos' : '') : ''}
-                    >
-                      <table.FlexRender cell={cell} />
-                    </Table.Td>
-                  );
-                })}
-              </Table.Tr>
-            ))}
+            {table.getRowModel().rows.map((row) => {
+              const recordId = rowLink ? row.original[rowLink.key] : undefined;
+              const open =
+                rowLink && recordId != null && recordId !== ''
+                  ? () => openRecord(rowLink.view, String(recordId))
+                  : undefined;
+              return (
+                <Table.Tr
+                  key={row.id}
+                  className={open ? 'row-link' : undefined}
+                  onClick={open}
+                  onKeyDown={
+                    open
+                      ? (e) => {
+                          if (e.key === 'Enter') open();
+                        }
+                      : undefined
+                  }
+                  tabIndex={open ? 0 : undefined}
+                >
+                  {row.getAllCells().map((cell) => {
+                    const spec = specById.get(cell.column.id);
+                    const value = cell.getValue();
+                    const signed = spec?.format === 'signedCurrency' || spec?.format === 'signedPercent';
+                    return (
+                      <Table.Td
+                        key={cell.id}
+                        style={{ textAlign: isNumericFormat(spec?.format) ? 'right' : 'left', whiteSpace: 'nowrap' }}
+                        className={
+                          signed && typeof value === 'number' ? (value < 0 ? 'neg' : value > 0 ? 'pos' : '') : ''
+                        }
+                      >
+                        <table.FlexRender cell={cell} />
+                      </Table.Td>
+                    );
+                  })}
+                </Table.Tr>
+              );
+            })}
           </Table.Tbody>
         </Table>
         {filtered === 0 && (

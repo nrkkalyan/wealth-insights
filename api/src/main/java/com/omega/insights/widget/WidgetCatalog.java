@@ -70,9 +70,18 @@ public class WidgetCatalog {
 
     public List<ColumnSpec> columns(String columnSetId) {
         return jdbc.query("""
-                SELECT column_key, header, value_format FROM column_set_column
+                SELECT column_key, header, value_format, link_view, link_key FROM column_set_column
                 WHERE column_set_id = ? ORDER BY position
-                """, (rs, n) -> new ColumnSpec(rs.getString(1), rs.getString(2), rs.getString(3)), columnSetId);
+                """, (rs, n) -> new ColumnSpec(rs.getString(1), rs.getString(2), rs.getString(3),
+                ColumnSpec.link(rs.getString(4), rs.getString(5))), columnSetId);
+    }
+
+    /** The record view a click on a row of this column set opens, or null. */
+    public ColumnSpec.Link rowLink(String columnSetId) {
+        if (columnSetId == null) return null;
+        return jdbc.query("SELECT row_link_view, row_link_key FROM column_set WHERE column_set_id = ?",
+                (rs, n) -> ColumnSpec.link(rs.getString(1), rs.getString(2)), columnSetId)
+                .stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
     }
 
     public List<StatusBand> statusBands(String widgetId) {

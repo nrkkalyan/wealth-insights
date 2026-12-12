@@ -8,6 +8,8 @@ export function DetailsPanel() {
   const detail = useUiStore((s) => s.detail);
   const closeDetails = useUiStore((s) => s.closeDetails);
   const openDetails = useUiStore((s) => s.openDetails);
+  // Escape closes the record view on top first.
+  const recordOpen = useUiStore((s) => s.records.length > 0);
   const def = useWidgetDefs().get(detail?.widgetId);
   const { data, isPending } = useWidgetDetails(detail?.widgetId, detail?.category);
 
@@ -15,6 +17,7 @@ export function DetailsPanel() {
     <Drawer
       opened={!!detail}
       onClose={closeDetails}
+      closeOnEscape={!recordOpen}
       position="right"
       size="min(1100px, 90vw)"
       title={def?.title ?? 'Details'}
@@ -44,7 +47,7 @@ export function DetailsPanel() {
           <Text size="xs" c="dimmed" mb="sm">
             {data.title}
           </Text>
-          <DataTable key={`${detail?.widgetId}-${detail?.category}`} columns={data.columns} rows={data.rows} interactive />
+          <DataTable key={`${detail?.widgetId}-${detail?.category}`} columns={data.columns} rows={data.rows} rowLink={data.rowLink} interactive />
         </>
       )}
     </Drawer>

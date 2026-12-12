@@ -11,11 +11,14 @@ export function MaximizedWidget() {
   const widgetId = useUiStore((s) => s.maximized);
   const maximize = useUiStore((s) => s.maximize);
   const def = useWidgetDefs().get(widgetId);
+  // Escape closes the record view on top first.
+  const recordOpen = useUiStore((s) => s.records.length > 0);
 
   return (
     <Modal
       opened={!!def}
       onClose={() => maximize(null)}
+      closeOnEscape={!recordOpen}
       fullScreen
       withCloseButton={false}
       padding={0}
@@ -81,7 +84,7 @@ function MaximizedContent({ def, onClose }: { def: WidgetDefinition; onClose: ()
             <Loader size="sm" type="dots" />
           </Center>
         ) : (
-          <DataTable key={category ?? 'all'} columns={data.columns} rows={data.rows} interactive pageSize={20} />
+          <DataTable key={category ?? 'all'} columns={data.columns} rows={data.rows} rowLink={data.rowLink} interactive pageSize={20} />
         )}
       </div>
     </div>

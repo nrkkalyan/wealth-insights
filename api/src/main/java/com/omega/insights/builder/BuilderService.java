@@ -63,7 +63,8 @@ public class BuilderService {
     @Transactional(readOnly = true)
     public Preview preview(WidgetSpec spec) {
         BuiltWidget b = build(spec);
-        WidgetData data = widgets.run(b.dataKind(), b.dataQuery(), b.valueFormat(), b.tableColumns(), List.of());
+        WidgetData data = widgets.run(b.dataKind(), b.dataQuery(), b.valueFormat(), b.tableColumns(), b.rowLink(),
+                List.of(), new org.springframework.jdbc.core.namedparam.MapSqlParameterSource());
         return new Preview(data, b.dataKind(), b.dataQuery());
     }
 
@@ -103,14 +104,17 @@ public class BuilderService {
                 .append(", made with the widget builder. It ships switched off; release it with\n");
         sql.append("-- UPDATE widget SET enabled = TRUE WHERE widget_id = ").append(literal(id)).append(";\n");
         if (!b.tableColumns().isEmpty()) {
-            sql.append("INSERT INTO column_set (column_set_id, description) VALUES (")
-                    .append(literal(id)).append(", ").append(literal("Custom widget: " + w.title())).append(");\n\n");
-            sql.append("INSERT INTO column_set_column (column_set_id, position, column_key, header, value_format) VALUES\n");
+            sql.append("INSERT INTO column_set (column_set_id, description, row_link_view, row_link_key) VALUES (")
+                    .append(literal(id)).append(", ").append(literal("Custom widget: " + w.title())).append(", ")
+                    .append(literal(b.rowLink() == null ? null : b.rowLink().view())).append(", ")
+                    .append(literal(b.rowLink() == null ? null : b.rowLink().key())).append(");\n\n");
+            sql.append("INSERT INTO column_set_column (column_set_id, position, column_key, header, value_format, link_view, link_key) VALUES\n");
             List<String> rows = new ArrayList<>();
             for (int i = 0; i < b.tableColumns().size(); i++) {
                 ColumnSpec c = b.tableColumns().get(i);
                 rows.add("    (" + literal(id) + ", " + (i + 1) + ", " + literal(c.key()) + ", " + literal(c.header())
-                        + ", " + literal(c.format()) + ")");
+                        + ", " + literal(c.format()) + ", " + literal(c.link() == null ? null : c.link().view())
+                        + ", " + literal(c.link() == null ? null : c.link().key()) + ")");
             }
             sql.append(String.join(",\n", rows)).append(";\n\n");
         }
@@ -171,6 +175,7 @@ public class BuilderService {
         String valueFormat = null;
         String dataQuery;
         List<ColumnSpec> columns = List.of();
+        ColumnSpec.Link rowLink = null;
         List<String> detailWhere = new ArrayList<>(where);
 
         switch (dataKind) {
@@ -203,14 +208,26 @@ public class BuilderService {
             case "table" -> {
                 if (spec.tableColumns() == null || spec.tableColumns().isEmpty()) throw bad("Pick the table's columns");
                 List<String> names = new ArrayList<>();
+                List<String> linkKeys = new ArrayList<>();
                 List<ColumnSpec> specs = new ArrayList<>();
                 for (String name : spec.tableColumns()) {
                     BuilderOptions.Field f = field(source, name, null);
                     if (names.contains(f.name())) throw bad("Column " + name + " is listed twice");
                     names.add(identifier(f.name()));
-                    specs.add(new ColumnSpec(WidgetService.camelCase(f.name()), f.label(), f.format()));
+                    ColumnSpec.Link link = null;
+                    if (f.linkView() != null) {
+                        link = new ColumnSpec.Link(f.linkView(), WidgetService.camelCase(f.linkKey()));
+                        linkKeys.add(identifier(f.linkKey()));
+                    }
+                    specs.add(new ColumnSpec(WidgetService.camelCase(f.name()), f.label(), f.format(), link));
                 }
                 columns = List.copyOf(specs);
+                // A click on a row opens its record (customers); linked cells and rows need the id, shown or not.
+                if (source.rowLinkView() != null) {
+                    rowLink = new ColumnSpec.Link(source.rowLinkView(), WidgetService.camelCase(source.rowLinkKey()));
+                    linkKeys.add(identifier(source.rowLinkKey()));
+                }
+                linkKeys.stream().distinct().filter(k -> !names.contains(k)).forEach(names::add);
                 String order = "";
                 if (notBlank(spec.sortField())) {
                     order = " ORDER BY " + identifier(field(source, spec.sortField(), null).name())
@@ -224,7 +241,7 @@ public class BuilderService {
 
         String detailQuery = "SELECT * FROM " + view + whereClause(detailWhere)
                 + " ORDER BY " + identifier(source.detailOrder()) + " DESC";
-        return new BuiltWidget(source.entity(), visual.code(), dataKind, valueFormat, dataQuery, columns,
+        return new BuiltWidget(source.entity(), visual.code(), dataKind, valueFormat, dataQuery, columns, rowLink,
                 source.detailTitle(), source.detailColumnSet(), detailQuery,
                 visual.defaultW(), visual.defaultH(), visual.minW(), visual.minH());
     }

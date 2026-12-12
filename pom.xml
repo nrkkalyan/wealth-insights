@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>4.2.0</version>
+		<relativePath/>
+	</parent>
+
+	<groupId>com.omega</groupId>
+	<artifactId>omega-insights</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<packaging>pom</packaging>
+	<name>omega-insights</name>
+	<description>Omega Insights: React dashboard (web) and Spring Boot API (api), packaged as one application.</description>
+
+	<!-- Build order: web first (React build packaged as a jar), then api (depends on web). -->
+	<modules>
+		<module>web</module>
+		<module>api</module>
+	</modules>
+
+	<properties>
+		<java.version>25</java.version>
+		<node.version>v26.13.1</node.version>
+		<frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
+		<!-- Only api is a runnable Spring Boot app; it turns this off. -->
+		<spring-boot.run.skip>true</spring-boot.run.skip>
+	</properties>
+
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>com.omega</groupId>
+				<artifactId>omega-insights-web</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+</project>

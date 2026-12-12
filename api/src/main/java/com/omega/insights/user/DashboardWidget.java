@@ -1,0 +1,48 @@
+package com.omega.insights.user;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+
+/** One widget placed on a user's dashboard, with its grid position. */
+@Entity
+@Table(name = "dashboard_widget", indexes = @Index(columnList = "userId"))
+public class DashboardWidget {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private String userId;
+    private String instanceId;
+    private String widgetId;
+    private int position;
+    private int x;
+    private int y;
+    private int w;
+    private int h;
+
+    protected DashboardWidget() {}
+
+    public DashboardWidget(String userId, String instanceId, String widgetId, int position, int x, int y, int w, int h) {
+        this.userId = userId;
+        this.instanceId = instanceId;
+        this.widgetId = widgetId;
+        this.position = position;
+        this.x = x;
+        this.y = y;
+        this.w = w;
+        this.h = h;
+    }
+
+    public String getUserId() { return userId; }
+    public String getInstanceId() { return instanceId; }
+    public String getWidgetId() { return widgetId; }
+    public int getPosition() { return position; }
+    public int getX() { return x; }
+    public int getY() { return y; }
+    public int getW() { return w; }
+    public int getH() { return h; }
+}

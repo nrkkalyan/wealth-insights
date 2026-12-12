@@ -30,7 +30,7 @@ export function WidgetCard({ instanceId, def }: Props) {
       <div className="widget-header">
         <div className="widget-drag-handle" title="Drag to move">
           <IconGripVertical size={14} className="grip" />
-          <Text size="sm" fw={600} truncate>
+          <Text size="sm" fw={700} truncate>
             {def.title}
           </Text>
         </div>

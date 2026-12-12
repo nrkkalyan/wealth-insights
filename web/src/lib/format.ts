@@ -1,19 +1,34 @@
 import type { ValueFormat } from '../widgets/types';
 
-const compactCurrency = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
-const fullCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const decimal = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+interface Formatters {
+  compactCurrency: Intl.NumberFormat;
+  fullCurrency: Intl.NumberFormat;
+  integer: Intl.NumberFormat;
+  decimal: Intl.NumberFormat;
+}
+
+let formatters: Formatters | undefined;
+
+/** Sets the locale and reporting currency, from the display.locale and display.currency settings. Call before rendering values. */
+export function configureFormats(locale: string, currency: string) {
+  formatters = {
+    compactCurrency: new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }),
+    fullCurrency: new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }),
+    integer: new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
+    decimal: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
+  };
+}
 
 /** Formats a value for display. `compact` shortens large currency amounts (e.g. $12.4M). */
 export function formatValue(value: unknown, format: ValueFormat = 'text', compact = false): string {
   if (value === null || value === undefined || value === '') return '—';
-  if (typeof value !== 'number') return String(value);
+  if (typeof value !== 'number' || !formatters) return String(value);
+  const { compactCurrency, fullCurrency, integer, decimal } = formatters;
   switch (format) {
     case 'currency':
       return compact ? compactCurrency.format(value) : fullCurrency.format(value);

@@ -1,26 +1,59 @@
-// Data access layer. Today it reads the in-browser mock; later swap these two
-// functions for fetch('/api/widgets/{id}/data') and fetch('/api/widgets/{id}/details').
+// Widget endpoints of the Spring Boot API:
+//   GET /api/widgets[?all=true]            -> catalog (all=true adds disabled widgets; widget admin only)
+//   PUT /api/widgets/{id}/enabled          -> switch a widget on or off (widget admin only)
+//   GET /api/widget-entities               -> catalog groups, in order
+//   GET /api/widgets/{id}/data             -> what the widget draws
+//   GET /api/widgets/{id}/details?category -> the records behind it
 import { useQuery } from '@tanstack/react-query';
-import { getWidget } from '../widgets/registry';
-import type { DetailSet, WidgetData } from '../widgets/types';
+import { useMemo } from 'react';
+import type { DetailSet, Entity, WidgetData, WidgetDefinition } from '../widgets/types';
+import { apiFetch } from './client';
+import { isWidgetAdmin, useSettings } from './settingsApi';
 
-const latency = () => new Promise((r) => setTimeout(r, 150 + Math.random() * 250));
+const enc = encodeURIComponent;
 
-async function fetchWidgetData(widgetId: string): Promise<WidgetData> {
-  await latency();
-  const def = getWidget(widgetId);
-  if (!def) throw new Error(`Unknown widget: ${widgetId}`);
-  return def.load();
-}
+export const fetchWidgetCatalog = (all: boolean) => apiFetch<WidgetDefinition[]>(`/widgets${all ? '?all=true' : ''}`);
 
-async function fetchWidgetDetails(widgetId: string, category?: string): Promise<DetailSet> {
-  await latency();
-  const def = getWidget(widgetId);
-  if (!def) throw new Error(`Unknown widget: ${widgetId}`);
-  return def.details(category);
-}
+export const setWidgetEnabled = (widgetId: string, enabled: boolean) =>
+  apiFetch<WidgetDefinition>(`/widgets/${enc(widgetId)}/enabled`, { method: 'PUT', body: JSON.stringify({ enabled }) });
+
+export const fetchWidgetEntities = () => apiFetch<Entity[]>('/widget-entities');
+
+const fetchWidgetData = (widgetId: string) => apiFetch<WidgetData>(`/widgets/${enc(widgetId)}/data`);
+
+const fetchWidgetDetails = (widgetId: string, category?: string) =>
+  apiFetch<DetailSet>(`/widgets/${enc(widgetId)}/details${category ? `?category=${enc(category)}` : ''}`);
 
 export const widgetDataKey = (widgetId: string) => ['widget', widgetId, 'data'] as const;
+
+/**
+ * The widget catalog. Where widget admin is on it includes disabled widgets, so they can be switched on.
+ * It only changes when a widget is switched, which refetches it, so it is otherwise fetched once.
+ */
+export function useWidgetCatalog() {
+  const { data: settings } = useSettings();
+  const all = isWidgetAdmin(settings);
+  return useQuery({
+    queryKey: ['widgets', all],
+    queryFn: () => fetchWidgetCatalog(all),
+    staleTime: Infinity,
+    enabled: !!settings,
+  });
+}
+
+/** The catalog's groups, in display order. Fetched once. */
+export const useWidgetEntities = () =>
+  useQuery({ queryKey: ['widget-entities'], queryFn: fetchWidgetEntities, staleTime: Infinity });
+
+/** Catalog as a list plus a lookup by id (empty until loaded). */
+export function useWidgetDefs() {
+  const { data } = useWidgetCatalog();
+  return useMemo(() => {
+    const list = data ?? [];
+    const byId = new Map(list.map((w) => [w.id, w]));
+    return { list, get: (id: string | null | undefined) => (id ? byId.get(id) : undefined) };
+  }, [data]);
+}
 
 export const useWidgetData = (widgetId: string) =>
   useQuery({ queryKey: widgetDataKey(widgetId), queryFn: () => fetchWidgetData(widgetId) });

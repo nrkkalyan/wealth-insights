@@ -1,0 +1,31 @@
+package com.omega.insights;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** As in prod: widgets cannot be switched on or off through the API. */
+@SpringBootTest(properties = "omega.widgets.admin-enabled=false")
+@AutoConfigureMockMvc
+class WidgetAdminOffTests {
+
+    @Autowired
+    MockMvc mvc;
+
+    @Test
+    void switchingWidgetsIsForbidden() throws Exception {
+        mvc.perform(put("/api/widgets/price-movers/enabled").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"enabled\":false}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/widgets").param("all", "true")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/settings")).andExpect(jsonPath("$['widgets.admin-enabled']").value("false"));
+    }
+}

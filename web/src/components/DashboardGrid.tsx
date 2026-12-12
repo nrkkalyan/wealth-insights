@@ -3,14 +3,15 @@ import { IconLayoutGridAdd } from '@tabler/icons-react';
 import { useMemo } from 'react';
 import ReactGridLayout, { useContainerWidth, verticalCompactor, type Layout } from 'react-grid-layout';
 import { useCurrentDashboard, useDashboardStore } from '../state/dashboardStore';
+import { useWidgetDefs } from '../api/widgetApi';
 import { useUiStore } from '../state/uiStore';
-import { getWidget } from '../widgets/registry';
 import { WidgetCard } from './WidgetCard';
 
 export function DashboardGrid() {
   const dashboard = useCurrentDashboard();
   const updateLayout = useDashboardStore((s) => s.updateLayout);
   const setCatalogOpen = useUiStore((s) => s.setCatalogOpen);
+  const catalog = useWidgetDefs();
   const { width, containerRef, mounted } = useContainerWidth();
 
   // Merge saved positions with each widget's minimum size.
@@ -18,17 +19,17 @@ export function DashboardGrid() {
     () =>
       dashboard.layout.map((item) => {
         const widgetId = dashboard.widgets.find((w) => w.instanceId === item.i)?.widgetId;
-        const size = widgetId ? getWidget(widgetId)?.size : undefined;
+        const size = catalog.get(widgetId)?.size;
         return { ...item, minW: size?.minW, minH: size?.minH };
       }),
-    [dashboard],
+    [dashboard, catalog],
   );
 
   if (dashboard.widgets.length === 0) {
     return (
-      <Center mih="60vh">
+      <Center id="dashboard-empty" mih="60vh">
         <Stack align="center" gap="xs">
-          <IconLayoutGridAdd size={40} stroke={1.4} color="#868e96" />
+          <IconLayoutGridAdd size={40} stroke={1.4} color="#6f9cf0" />
           <Title order={4}>Your dashboard is empty</Title>
           <Text c="dimmed" size="sm">
             Add widgets for the customers, accounts, portfolios, holdings or instruments you want to follow.
@@ -42,7 +43,7 @@ export function DashboardGrid() {
   }
 
   return (
-    <div ref={containerRef}>
+    <div id="dashboard-grid" ref={containerRef}>
       {mounted && (
         <ReactGridLayout
           width={width}
@@ -54,9 +55,9 @@ export function DashboardGrid() {
           onLayoutChange={(next) => updateLayout(next)}
         >
           {dashboard.widgets.map(({ instanceId, widgetId }) => {
-            const def = getWidget(widgetId);
+            const def = catalog.get(widgetId);
             return (
-              <div key={instanceId}>
+              <div key={instanceId} id={`dashboard-widget-${instanceId}`}>
                 {def ? (
                   <WidgetCard instanceId={instanceId} def={def} />
                 ) : (

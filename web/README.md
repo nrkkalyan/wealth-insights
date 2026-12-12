@@ -1,13 +1,14 @@
 # Omega Insights – dashboard MVP (front end)
 
 Per-user, widget-based dashboard over five investment tables: Customer, Account, Portfolio, Holdings, Instrument.
-This MVP runs entirely in the browser on generated sample data; the Spring Boot API comes next.
+Data, widget queries and saved dashboards come from the Spring Boot API in [`../api`](../api).
 
 ## Run
 
 ```bash
+# start the API first (see ../README.md), then:
 npm install
-npm run dev        # http://localhost:5173 (or pass --port)
+npm run dev        # http://localhost:5173, proxies /api to http://localhost:8080
 npm run build      # type check + production build
 ```
 
@@ -20,27 +21,15 @@ npm run build      # type check + production build
 - **View details**: click a bar, slice or legend row to see the underlying records, filtered to that category.
 - **Reset layout** returns the current user to their role default.
 
-Layouts are saved in `localStorage` under `omega-insights-dashboards`.
+Layouts are saved on the server per user (`PUT /api/users/{id}/dashboard`), half a second after each change.
+Only the selected user is remembered in `localStorage`.
 
 ## Structure
 
 ```
 src/
-  data/          types.ts (5 tables), mockData.ts (seeded sample data)
-  widgets/       types.ts (widget contract), registry.ts (widget catalog: data + details queries)
-  api/           widgetApi.ts – the only layer to change when the Spring Boot API exists
-  state/         users.ts (demo users + templates), dashboardStore.ts (per-user layouts), uiStore.ts
+  api/           client.ts (fetch wrapper), widgetApi.ts (catalog, data, details), userApi.ts (users, dashboards)
+  widgets/       types.ts – shapes returned by the API
+  state/         dashboardStore.ts (current user's dashboard, debounced save), uiStore.ts
   components/    grid, widget card, catalog, details panel, maximized view, charts/, DataTable
 ```
-
-## Moving to the backend
-
-`src/api/widgetApi.ts` maps to these endpoints:
-
-| Front end | Spring Boot endpoint |
-|---|---|
-| `fetchWidgetData(id)` | `GET /api/widgets/{id}/data` |
-| `fetchWidgetDetails(id, category)` | `GET /api/widgets/{id}/details?category=` |
-| `dashboardStore` persistence | `GET/PUT /api/users/{id}/dashboard` |
-
-The `load`/`details` logic in `widgets/registry.ts` moves to the server as one query per widget.

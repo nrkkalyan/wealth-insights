@@ -1,32 +1,33 @@
 import { Avatar, Button, Group, Menu, Text, Title, UnstyledButton } from '@mantine/core';
 import { IconChevronDown, IconCheck, IconPlus, IconRestore, IconChartPie2 } from '@tabler/icons-react';
+import type { AppUser } from '../api/userApi';
 import { useDashboardStore } from '../state/dashboardStore';
 import { useUiStore } from '../state/uiStore';
-import { USERS, getUser } from '../state/users';
 
-export function AppHeader() {
-  const currentUserId = useDashboardStore((s) => s.currentUserId);
+export function AppHeader({ appName, users, user }: { appName: string; users: AppUser[]; user: AppUser }) {
   const setCurrentUser = useDashboardStore((s) => s.setCurrentUser);
   const resetDashboard = useDashboardStore((s) => s.resetDashboard);
   const setCatalogOpen = useUiStore((s) => s.setCatalogOpen);
-  const user = getUser(currentUserId);
 
   return (
-    <Group h="100%" px="lg" justify="space-between" wrap="nowrap">
-      <Group gap="xs" wrap="nowrap">
-        <IconChartPie2 size={24} color="#257de0" />
-        <Title order={4}>Omega Insights</Title>
+    <Group id="app-header-bar" h="100%" px="lg" justify="space-between" wrap="nowrap">
+      <Group id="app-header-brand" gap="xs" wrap="nowrap">
+        <IconChartPie2 size={26} color="#a6d1ff" />
+        <Title order={4} c="white">
+          {appName}
+        </Title>
       </Group>
 
-      <Group gap="sm" wrap="nowrap">
-        <Button leftSection={<IconPlus size={16} />} onClick={() => setCatalogOpen(true)}>
+      <Group id="app-header-actions" gap="sm" wrap="nowrap">
+        <Button color="#40bfa3" c="#00005e" leftSection={<IconPlus size={16} />} onClick={() => setCatalogOpen(true)}>
           Add widget
         </Button>
         <Button
-          variant="default"
+          variant="outline"
+          color="white"
           leftSection={<IconRestore size={16} />}
           onClick={() => {
-            if (window.confirm(`Reset ${user.name}'s dashboard to the ${user.role} default?`)) resetDashboard();
+            if (window.confirm(`Reset ${user.name}'s dashboard to the ${user.role} default?`)) void resetDashboard();
           }}
         >
           Reset layout
@@ -36,33 +37,33 @@ export function AppHeader() {
           <Menu.Target>
             <UnstyledButton className="user-button">
               <Group gap="xs" wrap="nowrap">
-                <Avatar color="blue" radius="xl" size={32}>
+                <Avatar variant="white" color="brand" radius="xl" size={32}>
                   {user.initials}
                 </Avatar>
-                <div>
-                  <Text size="sm" fw={600} lh={1.2}>
+                <div id="app-header-user">
+                  <Text size="sm" fw={700} lh={1.2} c="white">
                     {user.name}
                   </Text>
-                  <Text size="xs" c="dimmed" lh={1.2}>
+                  <Text size="xs" lh={1.2} c="brand.3">
                     {user.role}
                   </Text>
                 </div>
-                <IconChevronDown size={14} />
+                <IconChevronDown size={14} color="white" />
               </Group>
             </UnstyledButton>
           </Menu.Target>
           <Menu.Dropdown>
             <Menu.Label>Switch user (demo)</Menu.Label>
-            {USERS.map((u) => (
+            {users.map((u) => (
               <Menu.Item
                 key={u.id}
                 onClick={() => setCurrentUser(u.id)}
                 leftSection={
-                  <Avatar color="blue" radius="xl" size={24}>
+                  <Avatar color="brand" radius="xl" size={24}>
                     {u.initials}
                   </Avatar>
                 }
-                rightSection={u.id === currentUserId ? <IconCheck size={14} /> : null}
+                rightSection={u.id === user.id ? <IconCheck size={14} /> : null}
               >
                 <Text size="sm">{u.name}</Text>
                 <Text size="xs" c="dimmed">

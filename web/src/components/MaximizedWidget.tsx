@@ -1,8 +1,8 @@
 import { Badge, Center, CloseButton, Group, Loader, Modal, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
-import { useWidgetDetails } from '../api/widgetApi';
+import { useWidgetDefs, useWidgetDetails } from '../api/widgetApi';
 import { useUiStore } from '../state/uiStore';
-import { getWidget } from '../widgets/registry';
+import type { WidgetDefinition } from '../widgets/types';
 import { DataTable } from './DataTable';
 import { WidgetBody } from './WidgetBody';
 
@@ -10,7 +10,7 @@ import { WidgetBody } from './WidgetBody';
 export function MaximizedWidget() {
   const widgetId = useUiStore((s) => s.maximized);
   const maximize = useUiStore((s) => s.maximize);
-  const def = widgetId ? getWidget(widgetId) : undefined;
+  const def = useWidgetDefs().get(widgetId);
 
   return (
     <Modal
@@ -21,13 +21,13 @@ export function MaximizedWidget() {
       padding={0}
       transitionProps={{ transition: 'fade', duration: 120 }}
     >
-      {def && <MaximizedContent key={def.id} widgetId={def.id} onClose={() => maximize(null)} />}
+      {def && <MaximizedContent key={def.id} def={def} onClose={() => maximize(null)} />}
     </Modal>
   );
 }
 
-function MaximizedContent({ widgetId, onClose }: { widgetId: string; onClose: () => void }) {
-  const def = getWidget(widgetId)!;
+function MaximizedContent({ def, onClose }: { def: WidgetDefinition; onClose: () => void }) {
+  const widgetId = def.id;
   const [category, setCategory] = useState<string | undefined>();
   const { data, isPending } = useWidgetDetails(widgetId, category);
   const isTable = def.visual === 'table';

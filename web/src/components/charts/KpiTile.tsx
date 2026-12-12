@@ -2,7 +2,7 @@ import { Badge, Text } from '@mantine/core';
 import { IconAlertTriangle, IconCircleCheck, IconAlertOctagon } from '@tabler/icons-react';
 import { formatValue } from '../../lib/format';
 import type { Status, ValueFormat } from '../../widgets/types';
-import { STATUS } from './palette';
+import { INK, STATUS } from './palette';
 
 interface Props {
   value: number;
@@ -35,7 +35,7 @@ export function KpiTile({ value, format, caption, status, statusLabel, large }: 
             variant="light"
             radius="sm"
             leftSection={<Icon size={12} color={STATUS[status]} />}
-            styles={{ root: { color: '#191919', background: `${STATUS[status]}22`, textTransform: 'none' } }}
+            styles={{ root: { color: INK.primary, background: `${STATUS[status]}22`, textTransform: 'none' } }}
           >
             {statusLabel}
           </Badge>

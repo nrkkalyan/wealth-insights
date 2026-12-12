@@ -1,19 +1,36 @@
+/* Visual language after nordea.se: navy text on a warm grey page, a navy header band,
+   white cards, light-blue hover surfaces and pill-shaped controls (see the theme in main.tsx). */
+:root {
+  --brand-navy: #00005e;
+  --brand-blue: #0000a0;
+  --brand-sky: #dcedff;
+  --brand-sky-strong: #a6d1ff;
+  --brand-teal: #40bfa3;
+  --page-bg: #f4f2f1;
+  --card-border: #e4e1de;
+}
+
 body {
-  background: #f4f5f7;
-  color: #191919;
+  background: var(--page-bg);
+  color: var(--brand-navy);
 }
 
 .main {
-  background: #f4f5f7;
+  background: var(--page-bg);
   min-height: 100vh;
 }
 
+/* ---------- header ---------- */
+#app-header {
+  background: var(--brand-navy);
+  border-bottom: 0;
+}
 .user-button {
-  padding: 4px 8px;
-  border-radius: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
 }
 .user-button:hover {
-  background: #f1f3f5;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 /* ---------- widget frame ---------- */
@@ -22,21 +39,22 @@ body {
   display: flex;
   flex-direction: column;
   background: #fff;
-  border: 1px solid #e3e5e8;
-  border-radius: 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
   overflow: hidden;
-  transition: box-shadow 120ms ease;
+  transition: box-shadow 120ms ease, border-color 120ms ease;
 }
 .widget-card:hover {
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  border-color: var(--brand-sky-strong);
+  box-shadow: 0 4px 14px rgba(0, 0, 94, 0.08);
 }
 .widget-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 8px 4px 10px;
-  min-height: 40px;
+  padding: 10px 8px 4px 14px;
+  min-height: 44px;
 }
 .widget-drag-handle {
   display: flex;
@@ -51,11 +69,11 @@ body {
   cursor: grabbing;
 }
 .widget-drag-handle .grip {
-  color: #adb5bd;
+  color: #b9b7c9;
   flex-shrink: 0;
 }
 .widget-card:hover .widget-drag-handle .grip {
-  color: #495057;
+  color: var(--brand-blue);
 }
 .widget-body {
   flex: 1;
@@ -66,21 +84,33 @@ body {
   padding: 0 0 4px;
 }
 .entity-badge {
-  color: #666;
+  color: var(--brand-navy);
+  background: var(--brand-sky);
+  border-color: transparent;
+}
+
+/* ---------- catalog ---------- */
+.catalog-card-off {
+  background: var(--page-bg);
+  border-style: dashed;
+}
+.catalog-card-off .mantine-ThemeIcon-root,
+.catalog-card-off .mantine-Text-root {
+  opacity: 0.65;
 }
 
 /* ---------- grid ---------- */
 .react-grid-item.react-grid-placeholder {
-  background: #257de0;
-  opacity: 0.12;
-  border-radius: 10px;
+  background: var(--brand-blue);
+  opacity: 0.1;
+  border-radius: 12px;
 }
 .react-grid-item.resizing,
 .react-grid-item.react-draggable-dragging {
   z-index: 3;
 }
 .react-grid-item.react-draggable-dragging .widget-card {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 10px 28px rgba(0, 0, 94, 0.18);
 }
 
 /* ---------- KPI ---------- */
@@ -94,6 +124,8 @@ body {
   border-left: 3px solid transparent;
 }
 .kpi-value {
+  color: var(--brand-navy);
+  font-weight: 700;
   font-size: 34px;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -153,7 +185,7 @@ body {
   border-radius: 4px;
 }
 .legend-row:not(:disabled):hover {
-  background: #f1f3f5;
+  background: var(--brand-sky);
 }
 .legend-row .swatch {
   width: 10px;
@@ -190,9 +222,9 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 12px;
-  color: #495057;
+  color: var(--brand-navy);
 }
 .th-sort svg {
   opacity: 0.35;
@@ -207,20 +239,20 @@ body {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f4f5f7;
+  background: var(--page-bg);
 }
 .maximized-header {
   padding: 16px 24px;
   background: #fff;
-  border-bottom: 1px solid #e3e5e8;
+  border-bottom: 3px solid var(--brand-blue);
 }
 .maximized-visual {
   height: 42vh;
   margin: 16px 24px 0;
   padding: 16px;
   background: #fff;
-  border: 1px solid #e3e5e8;
-  border-radius: 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
 }
 .maximized-visual.is-kpi {
   height: auto;
@@ -232,8 +264,8 @@ body {
   margin: 16px 24px 24px;
   padding: 16px;
   background: #fff;
-  border: 1px solid #e3e5e8;
-  border-radius: 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
 }

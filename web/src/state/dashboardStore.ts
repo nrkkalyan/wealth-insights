@@ -1,29 +1,21 @@
-// Per-user dashboard state, saved in the browser (localStorage).
-// Shape matches what will later be stored by PUT /api/users/{id}/dashboard.
+// The current user's dashboard. The server owns it (GET/PUT/DELETE /api/users/{id}/dashboard);
+// edits apply here first so dragging stays instant, then are saved after a short pause.
+// Only the chosen user id is kept in the browser (localStorage).
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { getWidget } from '../widgets/registry';
-import { USERS, getUser } from './users';
+import {
+  fetchDashboard,
+  resetDashboard as resetDashboardApi,
+  saveDashboard,
+  type Dashboard,
+  type GridItem,
+} from '../api/userApi';
+import type { WidgetDefinition } from '../widgets/types';
 
-export interface GridItem {
-  i: string; // instance id
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-export interface WidgetInstance {
-  instanceId: string;
-  widgetId: string;
-}
-
-export interface UserDashboard {
-  widgets: WidgetInstance[];
-  layout: GridItem[];
-}
+export type { GridItem };
 
 const COLS = 12;
+const SAVE_DELAY_MS = 500;
 
 /** Places a widget in the first free spot, scanning row by row (left to right, top to bottom). */
 function findSpot(layout: GridItem[], w: number, h: number): { x: number; y: number } {
@@ -38,99 +30,156 @@ function findSpot(layout: GridItem[], w: number, h: number): { x: number; y: num
 
 const newInstanceId = (widgetId: string) => `${widgetId}--${Math.random().toString(36).slice(2, 8)}`;
 
-function buildDashboard(widgetIds: string[]): UserDashboard {
-  const widgets: WidgetInstance[] = [];
-  const layout: GridItem[] = [];
-  for (const widgetId of widgetIds) {
-    const def = getWidget(widgetId);
-    if (!def) continue;
-    const instanceId = newInstanceId(widgetId);
-    widgets.push({ instanceId, widgetId });
-    layout.push({ i: instanceId, ...findSpot(layout, def.size.w, def.size.h), w: def.size.w, h: def.size.h });
-  }
-  return { widgets, layout };
+const sameLayout = (a: readonly GridItem[], b: readonly GridItem[]) =>
+  a.length === b.length &&
+  a.every((it) => {
+    const o = b.find((x) => x.i === it.i);
+    return o && o.x === it.x && o.y === it.y && o.w === it.w && o.h === it.h;
+  });
+
+// ---------- debounced save ----------
+let pending: { userId: string; dashboard: Dashboard } | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+function flushSave(): Promise<void> {
+  clearTimeout(timer);
+  if (!pending) return Promise.resolve();
+  const { userId, dashboard } = pending;
+  pending = null;
+  useDashboardStore.setState({ saving: true });
+  return saveDashboard(userId, dashboard)
+    .then(() => {
+      useDashboardStore.setState({ saving: false, saveError: null });
+    })
+    .catch((e: Error) => {
+      useDashboardStore.setState({ saving: false, saveError: e.message });
+    });
 }
 
+function scheduleSave(userId: string, dashboard: Dashboard) {
+  if (pending && pending.userId !== userId) flushSave();
+  pending = { userId, dashboard };
+  clearTimeout(timer);
+  timer = setTimeout(flushSave, SAVE_DELAY_MS);
+}
+
+if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => void flushSave());
+
+// ---------- store ----------
 interface DashboardState {
-  currentUserId: string;
-  dashboards: Record<string, UserDashboard>;
+  currentUserId: string | null;
+  /** Dashboard of `loadedFor`; null while loading. */
+  dashboard: Dashboard | null;
+  loadedFor: string | null;
+  loadError: string | null;
+  saving: boolean;
+  saveError: string | null;
   setCurrentUser: (userId: string) => void;
-  addWidget: (widgetId: string) => string | undefined;
+  load: (userId: string) => Promise<void>;
+  /** Saves any pending change, then fetches the dashboard again (e.g. after a widget was switched on or off). */
+  reload: () => Promise<void>;
+  addWidget: (def: WidgetDefinition) => string | undefined;
   removeWidget: (instanceId: string) => void;
   updateLayout: (layout: readonly GridItem[]) => void;
-  resetDashboard: () => void;
+  resetDashboard: () => Promise<void>;
 }
 
 export const useDashboardStore = create<DashboardState>()(
   persist(
-    (set, get) => ({
-      currentUserId: USERS[0].id,
-      dashboards: Object.fromEntries(USERS.map((u) => [u.id, buildDashboard(u.defaultWidgets)])),
+    (set, get) => {
+      /** Applies a local edit and schedules the save. */
+      const commit = (dashboard: Dashboard) => {
+        const userId = get().loadedFor;
+        if (!userId) return;
+        set({ dashboard });
+        scheduleSave(userId, dashboard);
+      };
 
-      setCurrentUser: (userId) =>
-        set((s) => ({
-          currentUserId: userId,
-          dashboards: s.dashboards[userId]
-            ? s.dashboards
-            : { ...s.dashboards, [userId]: buildDashboard(getUser(userId).defaultWidgets) },
-        })),
+      return {
+        currentUserId: null,
+        dashboard: null,
+        loadedFor: null,
+        loadError: null,
+        saving: false,
+        saveError: null,
 
-      addWidget: (widgetId) => {
-        const def = getWidget(widgetId);
-        if (!def) return undefined;
-        const { currentUserId, dashboards } = get();
-        const dash = dashboards[currentUserId] ?? { widgets: [], layout: [] };
-        const instanceId = newInstanceId(widgetId);
-        const spot = findSpot(dash.layout, def.size.w, def.size.h);
-        set({
-          dashboards: {
-            ...dashboards,
-            [currentUserId]: {
-              widgets: [...dash.widgets, { instanceId, widgetId }],
-              layout: [...dash.layout, { i: instanceId, ...spot, w: def.size.w, h: def.size.h }],
-            },
-          },
-        });
-        return instanceId;
-      },
+        setCurrentUser: (userId) => {
+          if (userId === get().currentUserId) return;
+          void flushSave();
+          set({ currentUserId: userId, dashboard: null, loadedFor: null });
+        },
 
-      removeWidget: (instanceId) => {
-        const { currentUserId, dashboards } = get();
-        const dash = dashboards[currentUserId];
-        if (!dash) return;
-        set({
-          dashboards: {
-            ...dashboards,
-            [currentUserId]: {
-              widgets: dash.widgets.filter((w) => w.instanceId !== instanceId),
-              layout: dash.layout.filter((l) => l.i !== instanceId),
-            },
-          },
-        });
-      },
+        load: async (userId) => {
+          set({ loadError: null });
+          try {
+            const dashboard = await fetchDashboard(userId);
+            if (get().currentUserId === userId) set({ dashboard, loadedFor: userId });
+          } catch (e) {
+            if (get().currentUserId === userId) set({ loadError: (e as Error).message });
+          }
+        },
 
-      updateLayout: (layout) => {
-        const { currentUserId, dashboards } = get();
-        const dash = dashboards[currentUserId];
-        if (!dash) return;
-        set({
-          dashboards: {
-            ...dashboards,
-            [currentUserId]: { ...dash, layout: layout.map(({ i, x, y, w, h }) => ({ i, x, y, w, h })) },
-          },
-        });
-      },
+        reload: async () => {
+          const userId = get().loadedFor;
+          if (!userId) return;
+          await flushSave();
+          await get().load(userId);
+        },
 
-      resetDashboard: () => {
-        const { currentUserId, dashboards } = get();
-        set({ dashboards: { ...dashboards, [currentUserId]: buildDashboard(getUser(currentUserId).defaultWidgets) } });
-      },
-    }),
-    { name: 'omega-insights-dashboards', version: 1 },
+        addWidget: (def) => {
+          const dash = get().dashboard;
+          if (!dash) return undefined;
+          const instanceId = newInstanceId(def.id);
+          const spot = findSpot(dash.layout, def.size.w, def.size.h);
+          commit({
+            widgets: [...dash.widgets, { instanceId, widgetId: def.id }],
+            layout: [...dash.layout, { i: instanceId, ...spot, w: def.size.w, h: def.size.h }],
+          });
+          return instanceId;
+        },
+
+        removeWidget: (instanceId) => {
+          const dash = get().dashboard;
+          if (!dash) return;
+          commit({
+            widgets: dash.widgets.filter((w) => w.instanceId !== instanceId),
+            layout: dash.layout.filter((l) => l.i !== instanceId),
+          });
+        },
+
+        updateLayout: (layout) => {
+          const dash = get().dashboard;
+          if (!dash) return;
+          const next = layout.map(({ i, x, y, w, h }) => ({ i, x, y, w, h }));
+          // The grid reports its layout on mount too; only save real changes.
+          if (sameLayout(next, dash.layout)) return;
+          commit({ ...dash, layout: next });
+        },
+
+        resetDashboard: async () => {
+          const userId = get().loadedFor;
+          if (!userId) return;
+          pending = null;
+          clearTimeout(timer);
+          try {
+            const dashboard = await resetDashboardApi(userId);
+            if (get().currentUserId === userId) set({ dashboard, saveError: null });
+          } catch (e) {
+            set({ saveError: (e as Error).message });
+          }
+        },
+      };
+    },
+    {
+      name: 'omega-insights-dashboards',
+      version: 2,
+      partialize: (s) => ({ currentUserId: s.currentUserId }),
+      // Version 1 kept whole layouts in the browser; those now live on the server.
+      migrate: (persisted) => ({ currentUserId: (persisted as { currentUserId?: string })?.currentUserId ?? null }),
+    },
   ),
 );
 
-export const useCurrentDashboard = () =>
-  useDashboardStore((s) => s.dashboards[s.currentUserId] ?? EMPTY);
+const EMPTY: Dashboard = { widgets: [], layout: [] };
 
-const EMPTY: UserDashboard = { widgets: [], layout: [] };
+export const useCurrentDashboard = () => useDashboardStore((s) => s.dashboard ?? EMPTY);

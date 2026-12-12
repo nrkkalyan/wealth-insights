@@ -1,0 +1,42 @@
+# Liquibase master changelog. Spring Boot runs it at startup (spring.liquibase.change-log).
+# Schema first, then the seed data, one file per data set, in foreign-key order.
+databaseChangeLog:
+  # ---------- schema ----------
+  - include: { file: schema/001-reference-tables.sql, relativeToChangelogFile: true }
+  - include: { file: schema/002-investment-tables.sql, relativeToChangelogFile: true }
+  - include: { file: schema/003-investment-views.sql, relativeToChangelogFile: true }
+  - include: { file: schema/004-app-setting-table.sql, relativeToChangelogFile: true }
+  - include: { file: schema/005-widget-tables.sql, relativeToChangelogFile: true }
+  - include: { file: schema/006-user-tables.sql, relativeToChangelogFile: true }
+
+  # ---------- reference data ----------
+  - include: { file: data/segment.sql, relativeToChangelogFile: true }
+  - include: { file: data/risk-profile.sql, relativeToChangelogFile: true }
+  - include: { file: data/account-type.sql, relativeToChangelogFile: true }
+  - include: { file: data/account-status.sql, relativeToChangelogFile: true }
+  - include: { file: data/asset-class.sql, relativeToChangelogFile: true }
+  - include: { file: data/strategy.sql, relativeToChangelogFile: true }
+  - include: { file: data/app-setting.sql, relativeToChangelogFile: true }
+
+  # ---------- investment data ----------
+  - include: { file: data/instrument.sql, relativeToChangelogFile: true }
+  - include: { file: data/customer.sql, relativeToChangelogFile: true }
+  - include: { file: data/account.sql, relativeToChangelogFile: true }
+  - include: { file: data/portfolio.sql, relativeToChangelogFile: true }
+  - include: { file: data/holding.sql, relativeToChangelogFile: true }
+  - include: { file: data/aum-monthly.sql, relativeToChangelogFile: true }
+
+  # ---------- widget catalog ----------
+  - include: { file: data/widget-entity.sql, relativeToChangelogFile: true }
+  - include: { file: data/widget-visual.sql, relativeToChangelogFile: true }
+  - include: { file: data/column-set.sql, relativeToChangelogFile: true }
+  - include: { file: data/widget.sql, relativeToChangelogFile: true }
+  - include: { file: data/widget-status-band.sql, relativeToChangelogFile: true }
+
+  # ---------- users ----------
+  - include: { file: data/app-user.sql, relativeToChangelogFile: true }
+  - include: { file: data/app-user-default-widget.sql, relativeToChangelogFile: true }
+
+  # ---------- later changes ----------
+  # Applied changesets must not be edited: add new files here, in order.
+  - include: { file: schema/007-widget-enabled.sql, relativeToChangelogFile: true }

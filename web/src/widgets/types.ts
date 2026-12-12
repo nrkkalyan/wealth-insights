@@ -1,4 +1,6 @@
-export type Entity = 'Customer' | 'Account' | 'Portfolio' | 'Holdings' | 'Instrument';
+// Shapes returned by the Spring Boot API (see api/src/main/java/com/omega/insights/widget).
+/** A catalog group, from GET /api/widget-entities (the widget_entity table). */
+export type Entity = string;
 
 export type ValueFormat = 'currency' | 'signedCurrency' | 'number' | 'percent' | 'signedPercent' | 'text' | 'date';
 
@@ -27,16 +29,17 @@ export type WidgetData =
 
 export type Visual = 'kpi' | 'bar' | 'hbar' | 'donut' | 'line' | 'table';
 
+/** A catalog entry, as returned by GET /api/widgets. Its data comes from GET /api/widgets/{id}/data. */
 export interface WidgetDefinition {
   id: string;
   title: string;
   description: string;
   entity: Entity;
   visual: Visual;
+  /** How the catalog names the visual, e.g. "Bar chart". */
+  visualLabel: string;
   /** Default and minimum size in grid units (12 columns, 40px rows). */
   size: { w: number; h: number; minW: number; minH: number };
-  /** Equivalent of GET /api/widgets/{id}/data */
-  load: () => WidgetData;
-  /** Equivalent of GET /api/widgets/{id}/details?category=… */
-  details: (category?: string) => DetailSet;
+  /** Disabled widgets are hidden from the catalog and dashboards; only widget admin sees them. */
+  enabled: boolean;
 }

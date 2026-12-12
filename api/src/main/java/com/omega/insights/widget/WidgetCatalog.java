@@ -1,0 +1,83 @@
+package com.omega.insights.widget;
+
+import java.util.List;
+import java.util.Optional;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+
+/** Reads the widget catalog tables: widget, widget_entity, widget_visual, column_set_column and widget_status_band. */
+@Repository
+public class WidgetCatalog {
+
+    private static final String SELECT_WIDGET = """
+            SELECT w.widget_id, w.title, w.description, w.entity_code, w.visual, v.label AS visual_label,
+                   v.data_kind, w.value_format, w.default_w, w.default_h, w.min_w, w.min_h, w.data_query,
+                   w.table_column_set, w.detail_title, w.detail_column_set, w.detail_query, w.enabled
+            FROM widget w
+            JOIN widget_visual v ON v.code = w.visual
+            JOIN widget_entity e ON e.code = w.entity_code
+            """;
+
+    private static final RowMapper<WidgetDefinition> WIDGET = (rs, n) -> new WidgetDefinition(
+            rs.getString("widget_id"),
+            rs.getString("title"),
+            rs.getString("description"),
+            rs.getString("entity_code"),
+            rs.getString("visual"),
+            rs.getString("visual_label"),
+            rs.getString("data_kind"),
+            rs.getString("value_format"),
+            new WidgetSize(rs.getInt("default_w"), rs.getInt("default_h"), rs.getInt("min_w"), rs.getInt("min_h")),
+            rs.getString("data_query"),
+            rs.getString("table_column_set"),
+            rs.getString("detail_title"),
+            rs.getString("detail_column_set"),
+            rs.getString("detail_query"),
+            rs.getBoolean("enabled"));
+
+    private final JdbcTemplate jdbc;
+
+    public WidgetCatalog(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Every widget, grouped by entity, in catalog order. */
+    public List<WidgetDefinition> all() {
+        return jdbc.query(SELECT_WIDGET + " ORDER BY e.sort_order, w.sort_order", WIDGET);
+    }
+
+    /** The enabled widgets, in catalog order. */
+    public List<WidgetDefinition> enabled() {
+        return jdbc.query(SELECT_WIDGET + " WHERE w.enabled ORDER BY e.sort_order, w.sort_order", WIDGET);
+    }
+
+    /** Switches a widget on or off; false when there is no such widget. */
+    public boolean setEnabled(String widgetId, boolean enabled) {
+        return jdbc.update("UPDATE widget SET enabled = ? WHERE widget_id = ?", enabled, widgetId) == 1;
+    }
+
+    public Optional<WidgetDefinition> find(String widgetId) {
+        return jdbc.query(SELECT_WIDGET + " WHERE w.widget_id = ?", WIDGET, widgetId).stream().findFirst();
+    }
+
+    /** The catalog's groups, in display order. */
+    public List<String> entities() {
+        return jdbc.queryForList("SELECT code FROM widget_entity ORDER BY sort_order", String.class);
+    }
+
+    public List<ColumnSpec> columns(String columnSetId) {
+        return jdbc.query("""
+                SELECT column_key, header, value_format FROM column_set_column
+                WHERE column_set_id = ? ORDER BY position
+                """, (rs, n) -> new ColumnSpec(rs.getString(1), rs.getString(2), rs.getString(3)), columnSetId);
+    }
+
+    public List<StatusBand> statusBands(String widgetId) {
+        return jdbc.query("""
+                SELECT from_value, status, label FROM widget_status_band
+                WHERE widget_id = ? ORDER BY band_order
+                """, (rs, n) -> new StatusBand(rs.getObject(1, Long.class), rs.getString(2), rs.getString(3)),
+                widgetId);
+    }
+}

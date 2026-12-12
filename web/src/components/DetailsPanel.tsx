@@ -1,7 +1,6 @@
 import { Badge, Center, CloseButton, Drawer, Group, Loader, Text } from '@mantine/core';
-import { useWidgetDetails } from '../api/widgetApi';
+import { useWidgetDefs, useWidgetDetails } from '../api/widgetApi';
 import { useUiStore } from '../state/uiStore';
-import { getWidget } from '../widgets/registry';
 import { DataTable } from './DataTable';
 
 /** Side panel with the records behind a widget (optionally narrowed to one clicked category). */
@@ -9,7 +8,7 @@ export function DetailsPanel() {
   const detail = useUiStore((s) => s.detail);
   const closeDetails = useUiStore((s) => s.closeDetails);
   const openDetails = useUiStore((s) => s.openDetails);
-  const def = detail ? getWidget(detail.widgetId) : undefined;
+  const def = useWidgetDefs().get(detail?.widgetId);
   const { data, isPending } = useWidgetDetails(detail?.widgetId, detail?.category);
 
   return (

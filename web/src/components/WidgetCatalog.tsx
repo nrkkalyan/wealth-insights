@@ -13,33 +13,16 @@ import {
   TextInput,
   ThemeIcon,
 } from '@mantine/core';
-import {
-  IconChartBar,
-  IconChartDonut,
-  IconChartLine,
-  IconCheck,
-  IconFlask,
-  IconHash,
-  IconPlus,
-  IconSearch,
-  IconTable,
-} from '@tabler/icons-react';
+import { IconCheck, IconFlask, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useCurrentDashboard, useDashboardStore } from '../state/dashboardStore';
 import { isWidgetAdmin, useSettings } from '../api/settingsApi';
 import { setWidgetEnabled, useWidgetDefs, useWidgetEntities } from '../api/widgetApi';
 import { useUiStore } from '../state/uiStore';
-import type { Entity, Visual } from '../widgets/types';
+import type { Entity } from '../widgets/types';
+import { VISUAL_ICON } from '../widgets/visualIcons';
 
-const VISUAL_ICON: Record<Visual, typeof IconChartBar> = {
-  kpi: IconHash,
-  bar: IconChartBar,
-  hbar: IconChartBar,
-  donut: IconChartDonut,
-  line: IconChartLine,
-  table: IconTable,
-};
 
 /** Lower-case kebab form of a group name, for element ids. */
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -121,7 +104,7 @@ export function WidgetCatalog() {
             {visible
               .filter((w) => w.entity === e)
               .map((w) => {
-                const Icon = VISUAL_ICON[w.visual] ?? IconChartBar;
+                const Icon = VISUAL_ICON[w.visual];
                 const added = onDashboard.has(w.id);
                 const switching = toggle.isPending && toggle.variables?.id === w.id;
                 return (
@@ -138,6 +121,11 @@ export function WidgetCatalog() {
                           <Badge size="xs" variant="default" tt="none">
                             {w.visualLabel}
                           </Badge>
+                          {w.custom && (
+                            <Badge size="xs" color="teal" variant="light" tt="none">
+                              Custom
+                            </Badge>
+                          )}
                           {!w.enabled && (
                             <Badge size="xs" color="gray" variant="filled" tt="none">
                               Off

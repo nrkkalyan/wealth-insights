@@ -9,6 +9,7 @@ import java.sql.Types;
 import java.time.temporal.TemporalAccessor;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.RowMapper;
@@ -49,14 +50,26 @@ public class WidgetService {
 
     public WidgetData data(String widgetId) {
         WidgetDefinition def = definition(widgetId);
+        List<ColumnSpec> columns = "table".equals(def.dataKind()) ? catalog.columns(def.tableColumnSet()) : List.of();
+        List<StatusBand> bands = "kpi".equals(def.dataKind()) ? catalog.statusBands(def.id()) : List.of();
+        return run(def.dataKind(), def.dataQuery(), def.valueFormat(), columns, bands);
+    }
+
+    /**
+     * Runs a data query and shapes its result by data kind. Also used by the widget builder's preview.
+     *
+     * @param columns the columns of a table; ignored otherwise
+     * @param bands   the status bands of a kpi; ignored otherwise
+     */
+    public WidgetData run(String dataKind, String dataQuery, String valueFormat, List<ColumnSpec> columns,
+                          List<StatusBand> bands) {
         MapSqlParameterSource none = new MapSqlParameterSource();
-        return switch (def.dataKind()) {
-            case "kpi" -> kpi(def);
-            case "category" -> new WidgetData.Category(jdbc.query(def.dataQuery(), none, ITEM), def.valueFormat());
-            case "series" -> new WidgetData.Series(jdbc.query(def.dataQuery(), none, ITEM), def.valueFormat());
-            case "table" -> new WidgetData.Table(catalog.columns(def.tableColumnSet()),
-                    jdbc.query(def.dataQuery(), none, RECORD));
-            default -> throw new IllegalStateException("Unknown data kind " + def.dataKind() + " of " + widgetId);
+        return switch (dataKind) {
+            case "kpi" -> kpi(dataQuery, valueFormat, bands);
+            case "category" -> new WidgetData.Category(jdbc.query(dataQuery, none, ITEM), valueFormat);
+            case "series" -> new WidgetData.Series(jdbc.query(dataQuery, none, ITEM), valueFormat);
+            case "table" -> new WidgetData.Table(columns, jdbc.query(dataQuery, none, RECORD));
+            default -> throw new IllegalStateException("Unknown data kind " + dataKind);
         };
     }
 
@@ -69,18 +82,18 @@ public class WidgetService {
         return new DetailSet(title, catalog.columns(def.detailColumnSet()), jdbc.query(def.detailQuery(), params, RECORD));
     }
 
-    private WidgetData.Kpi kpi(WidgetDefinition def) {
+    private WidgetData.Kpi kpi(String dataQuery, String valueFormat, List<StatusBand> bands) {
         record Result(long value, String caption) {}
-        Result r = jdbc.query(def.dataQuery(), new MapSqlParameterSource(), (ResultSet rs) -> {
+        Result r = jdbc.query(dataQuery, new MapSqlParameterSource(), (ResultSet rs) -> {
             if (!rs.next()) return new Result(0, null);
             String caption = rs.getMetaData().getColumnCount() >= 2 ? rs.getString(2) : null;
             return new Result(toLong(rs.getObject(1)), caption);
         });
-        StatusBand band = catalog.statusBands(def.id()).stream()
+        StatusBand band = bands.stream()
                 .filter(b -> b.fromValue() == null || r.value() >= b.fromValue())
                 .max(Comparator.comparing(b -> b.fromValue() == null ? Long.MIN_VALUE : b.fromValue()))
                 .orElse(null);
-        return new WidgetData.Kpi(r.value(), def.valueFormat(), r.caption(),
+        return new WidgetData.Kpi(r.value(), valueFormat, r.caption(),
                 band == null ? null : band.status(), band == null ? null : band.label());
     }
 
@@ -91,7 +104,7 @@ public class WidgetService {
                         "Unknown or disabled widget: " + widgetId));
     }
 
-    static String camelCase(String column) {
+    public static String camelCase(String column) {
         StringBuilder sb = new StringBuilder();
         boolean upper = false;
         for (char c : column.toLowerCase().toCharArray()) {

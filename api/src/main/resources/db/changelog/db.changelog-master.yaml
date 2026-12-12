@@ -40,3 +40,5 @@ databaseChangeLog:
   # ---------- later changes ----------
   # Applied changesets must not be edited: add new files here, in order.
   - include: { file: schema/007-widget-enabled.sql, relativeToChangelogFile: true }
+  - include: { file: schema/008-widget-builder-tables.sql, relativeToChangelogFile: true }
+  - include: { file: data/widget-builder.sql, relativeToChangelogFile: true }

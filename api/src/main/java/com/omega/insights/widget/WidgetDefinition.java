@@ -7,6 +7,7 @@ package com.omega.insights.widget;
  * @param valueFormat    how kpi, category and series values are shown; null for tables
  * @param tableColumnSet columns of a table widget; null for other widgets
  * @param enabled        false hides the widget from the catalog and dashboards, and its data endpoints answer 404
+ * @param custom         true for widgets made with the widget builder (they have a widget_builder_spec row)
  */
 public record WidgetDefinition(
         String id,
@@ -23,13 +24,14 @@ public record WidgetDefinition(
         String detailTitle,
         String detailColumnSet,
         String detailQuery,
-        boolean enabled) {
+        boolean enabled,
+        boolean custom) {
 
     public WidgetMeta meta() {
-        return new WidgetMeta(id, title, description, entity, visual, visualLabel, size, enabled);
+        return new WidgetMeta(id, title, description, entity, visual, visualLabel, size, enabled, custom);
     }
 
     /** What GET /api/widgets returns for each entry. */
     public record WidgetMeta(String id, String title, String description, String entity, String visual,
-                             String visualLabel, WidgetSize size, boolean enabled) {}
+                             String visualLabel, WidgetSize size, boolean enabled, boolean custom) {}
 }

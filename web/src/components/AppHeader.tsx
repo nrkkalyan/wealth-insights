@@ -1,13 +1,31 @@
 import { Avatar, Button, Group, Menu, Text, Title, UnstyledButton } from '@mantine/core';
-import { IconChevronDown, IconCheck, IconPlus, IconRestore, IconChartPie2 } from '@tabler/icons-react';
+import {
+  IconArrowLeft,
+  IconChartPie2,
+  IconCheck,
+  IconChevronDown,
+  IconPlus,
+  IconRestore,
+  IconWand,
+} from '@tabler/icons-react';
 import type { AppUser } from '../api/userApi';
 import { useDashboardStore } from '../state/dashboardStore';
 import { useUiStore } from '../state/uiStore';
 
-export function AppHeader({ appName, users, user }: { appName: string; users: AppUser[]; user: AppUser }) {
+interface Props {
+  appName: string;
+  users: AppUser[];
+  user: AppUser;
+  /** Widget admin is on: the widget builder is offered. */
+  admin: boolean;
+}
+
+export function AppHeader({ appName, users, user, admin }: Props) {
   const setCurrentUser = useDashboardStore((s) => s.setCurrentUser);
   const resetDashboard = useDashboardStore((s) => s.resetDashboard);
   const setCatalogOpen = useUiStore((s) => s.setCatalogOpen);
+  const page = useUiStore((s) => s.page);
+  const setPage = useUiStore((s) => s.setPage);
 
   return (
     <Group id="app-header-bar" h="100%" px="lg" justify="space-between" wrap="nowrap">
@@ -19,19 +37,37 @@ export function AppHeader({ appName, users, user }: { appName: string; users: Ap
       </Group>
 
       <Group id="app-header-actions" gap="sm" wrap="nowrap">
-        <Button color="#40bfa3" c="#00005e" leftSection={<IconPlus size={16} />} onClick={() => setCatalogOpen(true)}>
-          Add widget
-        </Button>
-        <Button
-          variant="outline"
-          color="white"
-          leftSection={<IconRestore size={16} />}
-          onClick={() => {
-            if (window.confirm(`Reset ${user.name}'s dashboard to the ${user.role} default?`)) void resetDashboard();
-          }}
-        >
-          Reset layout
-        </Button>
+        {page === 'builder' ? (
+          <Button
+            variant="outline"
+            color="white"
+            leftSection={<IconArrowLeft size={16} />}
+            onClick={() => setPage('dashboard')}
+          >
+            Back to dashboard
+          </Button>
+        ) : (
+          <>
+            {admin && (
+              <Button variant="subtle" color="white" leftSection={<IconWand size={16} />} onClick={() => setPage('builder')}>
+                Widget builder
+              </Button>
+            )}
+            <Button color="#40bfa3" c="#00005e" leftSection={<IconPlus size={16} />} onClick={() => setCatalogOpen(true)}>
+              Add widget
+            </Button>
+            <Button
+              variant="outline"
+              color="white"
+              leftSection={<IconRestore size={16} />}
+              onClick={() => {
+                if (window.confirm(`Reset ${user.name}'s dashboard to the ${user.role} default?`)) void resetDashboard();
+              }}
+            >
+              Reset layout
+            </Button>
+          </>
+        )}
 
         <Menu position="bottom-end" width={260} shadow="md">
           <Menu.Target>

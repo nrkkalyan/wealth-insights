@@ -1,6 +1,7 @@
 package com.omega.insights;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -27,5 +28,15 @@ class WidgetAdminOffTests {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/widgets").param("all", "true")).andExpect(status().isForbidden());
         mvc.perform(get("/api/settings")).andExpect(jsonPath("$['widgets.admin-enabled']").value("false"));
+    }
+
+    @Test
+    void theWidgetBuilderIsForbidden() throws Exception {
+        mvc.perform(get("/api/widget-builder/options")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/widget-builder/widgets").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"t","description":"d","enabled":true,
+                                 "spec":{"source":"customers","visual":"kpi","aggregate":"count"}}"""))
+                .andExpect(status().isForbidden());
     }
 }

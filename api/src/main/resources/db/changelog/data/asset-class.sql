@@ -1,0 +1,12 @@
+--liquibase formatted sql
+
+--changeset omega-insights:data-asset-class
+--comment: Instrument asset classes
+INSERT INTO asset_class (code, sort_order) VALUES
+    ('Equity', 10),
+    ('Fixed Income', 20),
+    ('Fund / ETF', 30),
+    ('Alternatives', 40),
+    ('Cash', 50);
+
+--rollback DELETE FROM asset_class;

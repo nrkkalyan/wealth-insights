@@ -48,6 +48,12 @@ java -jar api/target/omega-insights-api-0.0.1-SNAPSHOT.jar
 | GET | `/api/widget-entities` | Catalog groups, in display order |
 | GET | `/api/widgets/{id}/data` | What the widget draws: `kind` = `kpi`, `category`, `series` or `table` |
 | GET | `/api/widgets/{id}/details?category=` | The records behind the widget, optionally narrowed to one category |
+| GET | `/api/widget-builder/options` | Widget builder: sources with their fields, aggregates, visuals (widget admin only, as are all builder endpoints) |
+| GET | `/api/widget-builder/sources/{source}/values?field=` | The values a filter on that field can take |
+| POST | `/api/widget-builder/preview` | What a widget spec would show, and the SQL written for it, without saving |
+| GET / POST | `/api/widget-builder/widgets` | List / create custom widgets |
+| PUT / DELETE | `/api/widget-builder/widgets/{id}` | Change / delete a custom widget (deleting takes it off every dashboard) |
+| GET | `/api/widget-builder/widgets/{id}/changeset` | A Liquibase changeset that adds the widget to another environment, switched off |
 | GET | `/api/users` | Demo users |
 | GET | `/api/users/{id}/dashboard` | The user's widgets and grid layout (built from the role template the first time) |
 | PUT | `/api/users/{id}/dashboard` | Save widgets and layout |
@@ -76,6 +82,14 @@ Everything the page shows comes from the database: the schema and all seed data 
   there a widget is released with a changeset, e.g. `UPDATE widget SET enabled = TRUE WHERE widget_id = '...';`.
   A new widget can be added with `enabled = FALSE`, tested in a test environment by switching it on there, then
   released to prod with that changeset.
+- **Custom widgets (widget builder).** Where widget admin is on, the header has a *Widget builder* button. It opens
+  a page where you pick the records (a source), how to show them (number, bars, donut, trend, table), what to
+  calculate (count, sum, average, ...), a grouping or date, and an optional filter, with a live preview. The server
+  writes the SQL itself, only from names in `widget_source`, `widget_source_field` and `widget_aggregate`; a filter
+  value must be an existing value of its column, so nothing typed on the page becomes SQL. Custom widgets are rows
+  of `widget` plus `widget_builder_spec` in that environment's database. To take one to prod, use *Liquibase
+  changeset* on the builder page: save the text as a new changeset file; the widget arrives switched off.
+  To offer more data in the builder, add rows to `widget_source` / `widget_source_field` in a new changeset.
 - **Settings** are in `app_setting` (app name, locale, reporting currency, concentration limit).
 - **Changing seed data:** Liquibase runs each changeset once, so do not edit an applied file; add a new changeset
   (a new file included in the master changelog). Or, on a dev machine, edit the file and delete the database.

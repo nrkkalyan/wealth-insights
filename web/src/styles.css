@@ -269,3 +269,15 @@ body {
   display: flex;
   flex-direction: column;
 }
+
+/* ---------- widget builder ---------- */
+.builder-preview {
+  position: sticky;
+  top: 80px;
+}
+
+.builder-sql {
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

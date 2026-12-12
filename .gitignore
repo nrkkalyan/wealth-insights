@@ -3,4 +3,5 @@ target/
 .idea/
 *.iml
 .vscode/
-data/
+# Local H2 database (jar run from the root); api/.gitignore covers api/data
+/data/

@@ -1,15 +1,17 @@
 import { Alert, AppShell, Button, Center, Group, Loader, Text, Title } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { useEffect } from 'react';
-import { useSettings } from './api/settingsApi';
+import { isWidgetAdmin, useSettings } from './api/settingsApi';
 import { useUsers } from './api/userApi';
 import { useWidgetCatalog, useWidgetEntities } from './api/widgetApi';
 import { AppHeader } from './components/AppHeader';
 import { DashboardGrid } from './components/DashboardGrid';
 import { DetailsPanel } from './components/DetailsPanel';
 import { MaximizedWidget } from './components/MaximizedWidget';
+import { WidgetBuilderPage } from './components/builder/WidgetBuilderPage';
 import { WidgetCatalog } from './components/WidgetCatalog';
 import { useDashboardStore } from './state/dashboardStore';
+import { useUiStore } from './state/uiStore';
 
 export default function App() {
   const settings = useSettings();
@@ -22,6 +24,7 @@ export default function App() {
   const loadedFor = useDashboardStore((s) => s.loadedFor);
   const loadError = useDashboardStore((s) => s.loadError);
   const saveError = useDashboardStore((s) => s.saveError);
+  const page = useUiStore((s) => s.page);
 
   // Fall back to the first user when none is saved, or the saved one no longer exists.
   useEffect(() => {
@@ -58,40 +61,48 @@ export default function App() {
     );
   }
 
+  const admin = isWidgetAdmin(settings.data);
+
   return (
     <AppShell header={{ height: 64 }} padding="lg">
       <AppShell.Header id="app-header">
-        <AppHeader appName={settings.data['app.name']} users={users.data ?? []} user={user} />
+        <AppHeader appName={settings.data['app.name']} users={users.data ?? []} user={user} admin={admin} />
       </AppShell.Header>
       <AppShell.Main id="app-main" className="main">
-        <Group id="app-title-bar" justify="space-between" align="flex-end" mb="md">
-          <div id="app-title">
-            <Title order={2}>{user.name.split(' ')[0]}'s dashboard</Title>
-            <Text size="sm" c="dimmed">
-              Drag a widget by its title to move it, and pull its bottom-right corner to resize. Click a bar or slice
-              to see the records behind it.
-            </Text>
-          </div>
-          <Text size="xs" c="dimmed">
-            {settings.data['app.data-note']} · amounts in {settings.data['display.currency']}
-          </Text>
-        </Group>
-        {saveError && (
-          <Alert id="app-save-error" color="red" variant="light" mb="md" icon={<IconAlertTriangle size={16} />}>
-            Your last change was not saved: {saveError}
-          </Alert>
-        )}
-        {loadError ? (
-          <Alert id="app-load-error" color="red" variant="light" icon={<IconAlertTriangle size={16} />}>
-            Could not load {user.name}'s dashboard: {loadError}
-          </Alert>
-        ) : loadedFor === user.id ? (
-          // key: remount the grid per user so each user's saved layout is applied cleanly
-          <DashboardGrid key={user.id} />
+        {admin && page === 'builder' ? (
+          <WidgetBuilderPage />
         ) : (
-          <Center id="app-dashboard-loading" mih="40vh">
-            <Loader type="dots" />
-          </Center>
+          <>
+            <Group id="app-title-bar" justify="space-between" align="flex-end" mb="md">
+              <div id="app-title">
+                <Title order={2}>{user.name.split(' ')[0]}'s dashboard</Title>
+                <Text size="sm" c="dimmed">
+                  Drag a widget by its title to move it, and pull its bottom-right corner to resize. Click a bar or slice
+                  to see the records behind it.
+                </Text>
+              </div>
+              <Text size="xs" c="dimmed">
+                {settings.data['app.data-note']} · amounts in {settings.data['display.currency']}
+              </Text>
+            </Group>
+            {saveError && (
+              <Alert id="app-save-error" color="red" variant="light" mb="md" icon={<IconAlertTriangle size={16} />}>
+                Your last change was not saved: {saveError}
+              </Alert>
+            )}
+            {loadError ? (
+              <Alert id="app-load-error" color="red" variant="light" icon={<IconAlertTriangle size={16} />}>
+                Could not load {user.name}'s dashboard: {loadError}
+              </Alert>
+            ) : loadedFor === user.id ? (
+              // key: remount the grid per user so each user's saved layout is applied cleanly
+              <DashboardGrid key={user.id} />
+            ) : (
+              <Center id="app-dashboard-loading" mih="40vh">
+                <Loader type="dots" />
+              </Center>
+            )}
+          </>
         )}
       </AppShell.Main>
       <WidgetCatalog />

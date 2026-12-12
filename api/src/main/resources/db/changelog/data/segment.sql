@@ -1,0 +1,11 @@
+--liquibase formatted sql
+
+--changeset omega-insights:data-segment
+--comment: Customer wealth segments, smallest to largest
+INSERT INTO segment (code, sort_order) VALUES
+    ('Retail', 10),
+    ('Affluent', 20),
+    ('HNW', 30),
+    ('UHNW', 40);
+
+--rollback DELETE FROM segment;

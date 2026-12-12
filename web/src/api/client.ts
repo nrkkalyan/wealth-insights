@@ -9,10 +9,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+async function send(path: string, init: RequestInit | undefined, accept: string): Promise<Response> {
   const res = await fetch(`/api${path}`, {
     ...init,
-    headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
+    headers: { Accept: accept, ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
   });
   if (!res.ok) {
     let message = `${res.status} ${res.statusText}`;
@@ -24,5 +24,16 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     }
     throw new ApiError(res.status, message);
   }
-  return res.json() as Promise<T>;
+  return res;
+}
+
+/** JSON in, JSON out. A 204 (No Content) answer resolves to undefined. */
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await send(path, init, 'application/json');
+  return (res.status === 204 ? undefined : res.json()) as Promise<T>;
+}
+
+/** For endpoints that answer plain text. */
+export async function apiFetchText(path: string, init?: RequestInit): Promise<string> {
+  return (await send(path, init, 'text/plain, application/json')).text();
 }

@@ -42,4 +42,6 @@ export interface WidgetDefinition {
   size: { w: number; h: number; minW: number; minH: number };
   /** Disabled widgets are hidden from the catalog and dashboards; only widget admin sees them. */
   enabled: boolean;
+  /** Made with the widget builder; it can be changed and deleted there. */
+  custom: boolean;
 }

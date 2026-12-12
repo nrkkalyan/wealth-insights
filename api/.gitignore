@@ -33,4 +33,4 @@ build/
 .vscode/
 
 ### Local H2 database ###
-data/
+/data/

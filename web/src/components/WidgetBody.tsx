@@ -1,6 +1,6 @@
 import { Button, Center, Loader, Stack, Text } from '@mantine/core';
 import { useWidgetData } from '../api/widgetApi';
-import type { WidgetDefinition } from '../widgets/types';
+import type { Visual, WidgetData, WidgetDefinition } from '../widgets/types';
 import { CategoryBarChart } from './charts/CategoryBarChart';
 import { DonutChart } from './charts/DonutChart';
 import { KpiTile } from './charts/KpiTile';
@@ -39,14 +39,29 @@ export function WidgetBody({ def, large, onSelect }: Props) {
     );
   }
 
+  return <WidgetVisual visual={def.visual} data={data} large={large} onSelect={onSelect} />;
+}
+
+/** Draws widget data with the matching visual. Also used by the widget builder's preview. */
+export function WidgetVisual({
+  visual,
+  data,
+  large,
+  onSelect,
+}: {
+  visual: Visual;
+  data: WidgetData;
+  large?: boolean;
+  onSelect?: (category: string) => void;
+}) {
   switch (data.kind) {
     case 'kpi':
       return <KpiTile {...data} large={large} />;
     case 'category':
-      return def.visual === 'donut' ? (
+      return visual === 'donut' ? (
         <DonutChart items={data.items} format={data.format} onSelect={onSelect} />
       ) : (
-        <CategoryBarChart items={data.items} format={data.format} horizontal={def.visual === 'hbar'} onSelect={onSelect} />
+        <CategoryBarChart items={data.items} format={data.format} horizontal={visual === 'hbar'} onSelect={onSelect} />
       );
     case 'series':
       return <TrendLineChart points={data.points} format={data.format} />;

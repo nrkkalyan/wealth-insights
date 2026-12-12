@@ -13,7 +13,8 @@ public class WidgetCatalog {
     private static final String SELECT_WIDGET = """
             SELECT w.widget_id, w.title, w.description, w.entity_code, w.visual, v.label AS visual_label,
                    v.data_kind, w.value_format, w.default_w, w.default_h, w.min_w, w.min_h, w.data_query,
-                   w.table_column_set, w.detail_title, w.detail_column_set, w.detail_query, w.enabled
+                   w.table_column_set, w.detail_title, w.detail_column_set, w.detail_query, w.enabled,
+                   EXISTS (SELECT 1 FROM widget_builder_spec s WHERE s.widget_id = w.widget_id) AS custom
             FROM widget w
             JOIN widget_visual v ON v.code = w.visual
             JOIN widget_entity e ON e.code = w.entity_code
@@ -34,7 +35,8 @@ public class WidgetCatalog {
             rs.getString("detail_title"),
             rs.getString("detail_column_set"),
             rs.getString("detail_query"),
-            rs.getBoolean("enabled"));
+            rs.getBoolean("enabled"),
+            rs.getBoolean("custom"));
 
     private final JdbcTemplate jdbc;
 

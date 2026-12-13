@@ -1,3 +1,4 @@
+import type { Visual } from '../widgets/types';
 // Short-lived UI state (not saved): which page is shown and which panels are open.
 import { create } from 'zustand';
 
@@ -23,6 +24,8 @@ interface UiState {
   catalogOpen: boolean;
   detail: DetailTarget | null;
   maximized: string | null; // widgetId
+  /** The visual the maximized widget is shown as on the dashboard (a user's "Show as"), or null for its own. */
+  maximizedVisual: Visual | null;
   /** Open record views, the last on top; going back pops one. */
   records: RecordTarget[];
   setPage: (page: Page) => void;
@@ -31,7 +34,7 @@ interface UiState {
   setCatalogOpen: (open: boolean) => void;
   openDetails: (widgetId: string, category?: string) => void;
   closeDetails: () => void;
-  maximize: (widgetId: string | null) => void;
+  maximize: (widgetId: string | null, visual?: Visual | null) => void;
   openRecord: (view: string, id: string) => void;
   backRecord: () => void;
   closeRecords: () => void;
@@ -44,6 +47,7 @@ export const useUiStore = create<UiState>()((set) => ({
   catalogOpen: false,
   detail: null,
   maximized: null,
+  maximizedVisual: null,
   records: [],
   setPage: (page) =>
     set({
@@ -68,7 +72,7 @@ export const useUiStore = create<UiState>()((set) => ({
   setCatalogOpen: (catalogOpen) => set({ catalogOpen }),
   openDetails: (widgetId, category) => set({ detail: { widgetId, category } }),
   closeDetails: () => set({ detail: null }),
-  maximize: (maximized) => set({ maximized }),
+  maximize: (maximized, visual) => set({ maximized, maximizedVisual: visual ?? null }),
   openRecord: (view, id) =>
     set((s) => {
       const top = s.records.at(-1);

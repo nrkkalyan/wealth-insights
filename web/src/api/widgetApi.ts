@@ -6,7 +6,7 @@
 //   GET /api/widgets/{id}/details?category -> the records behind it
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import type { DetailSet, Entity, WidgetData, WidgetDefinition } from '../widgets/types';
+import type { DetailSet, Entity, VisualOption, WidgetData, WidgetDefinition } from '../widgets/types';
 import { apiFetch } from './client';
 import { useDashboardStore } from '../state/dashboardStore';
 import { useWidgetAdmin } from '../state/useWidgetAdmin';
@@ -19,6 +19,7 @@ export const setWidgetEnabled = (widgetId: string, enabled: boolean) =>
   apiFetch<WidgetDefinition>(`/widgets/${enc(widgetId)}/enabled`, { method: 'PUT', body: JSON.stringify({ enabled }) });
 
 export const fetchWidgetEntities = () => apiFetch<Entity[]>('/widget-entities');
+export const fetchWidgetVisuals = () => apiFetch<VisualOption[]>('/widget-visuals');
 
 const fetchWidgetData = (widgetId: string) => apiFetch<WidgetData>(`/widgets/${enc(widgetId)}/data`);
 
@@ -46,6 +47,10 @@ export function useWidgetCatalog() {
 /** The catalog's groups, in display order. Fetched once. */
 export const useWidgetEntities = () =>
   useQuery({ queryKey: ['widget-entities'], queryFn: fetchWidgetEntities, staleTime: Infinity });
+
+/** Every visual, with when it suits a widget. */
+export const useWidgetVisuals = () =>
+  useQuery({ queryKey: ['widget-visuals'], queryFn: fetchWidgetVisuals, staleTime: Infinity });
 
 /** Catalog as a list plus a lookup by id (empty until loaded). */
 export function useWidgetDefs() {

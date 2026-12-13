@@ -2,6 +2,7 @@ package com.omega.insights.builder;
 
 import com.omega.insights.widget.ColumnSpec;
 import com.omega.insights.widget.WidgetData;
+import com.omega.insights.widget.WidgetCatalog;
 import com.omega.insights.widget.WidgetService;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,10 +36,12 @@ public class BuilderService {
 
     private final BuilderRepository repo;
     private final WidgetService widgets;
+    private final WidgetCatalog catalog;
 
-    public BuilderService(BuilderRepository repo, WidgetService widgets) {
+    public BuilderService(BuilderRepository repo, WidgetService widgets, WidgetCatalog catalog) {
         this.repo = repo;
         this.widgets = widgets;
+        this.catalog = catalog;
     }
 
     @Transactional(readOnly = true)
@@ -46,10 +49,13 @@ public class BuilderService {
         return new BuilderOptions(
                 repo.sources().stream().map(s -> new BuilderOptions.Source(s.code(), s.label(), s.entity(),
                         repo.fields(s.code()))).toList(),
-                repo.aggregates().stream().map(a -> new BuilderOptions.Aggregate(a.code(), a.label(), a.needsField()))
-                        .toList(),
-                repo.visuals().stream().map(v -> new BuilderOptions.Visual(v.code(), v.label(), v.dataKind()))
-                        .toList());
+                repo.aggregates().stream().map(a -> new BuilderOptions.Aggregate(a.code(), a.label(), a.needsField(),
+                        additive(a))).toList(),
+                catalog.visuals().stream().filter(v -> !v.needsStatusBands()).toList());
+    }
+
+    private static boolean additive(BuilderRepository.AggregateRow a) {
+        return "COUNT".equals(a.sqlFunction()) || "SUM".equals(a.sqlFunction());
     }
 
     /** The values a filter on this field can take. */
@@ -237,6 +243,15 @@ public class BuilderService {
                         + limitClause(spec.limit(), DEFAULT_ROWS);
             }
             default -> throw new IllegalStateException("Unknown data kind " + dataKind);
+        }
+
+        // Builder widgets have no status bands, and only counts and sums add up to a whole.
+        if (!"table".equals(dataKind)) {
+            boolean additive = repo.aggregates().stream().filter(a -> a.code().equals(spec.aggregate()))
+                    .anyMatch(BuilderService::additive);
+            String why = catalog.visual(visual.code()).orElseThrow()
+                    .unsuitableFor(dataKind, additive, valueFormat, List.of());
+            if (why != null) throw bad(why);
         }
 
         String detailQuery = "SELECT * FROM " + view + whereClause(detailWhere)

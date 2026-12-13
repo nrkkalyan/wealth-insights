@@ -2,6 +2,7 @@
 //   GET    /api/users/{id}/dashboard   -> the user's dashboard (built from the role template the first time)
 //   PUT    /api/users/{id}/dashboard   -> save it
 //   DELETE /api/users/{id}/dashboard   -> reset to the role template; returns the new dashboard
+import type { Visual } from '../widgets/types';
 import { apiFetch } from './client';
 
 export interface AppUser {
@@ -28,6 +29,8 @@ export interface GridItem {
 export interface WidgetInstance {
   instanceId: string;
   widgetId: string;
+  /** How this user shows the widget ("Show as"); absent or null shows the widget's own visual. */
+  visual?: Visual | null;
 }
 
 export interface Dashboard {

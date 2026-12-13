@@ -87,6 +87,12 @@ class WidgetBuilderTests {
                 .andExpect(jsonPath("$.data.items[*].label").value(hasItem("Technology")))
                 .andExpect(jsonPath("$.sql").value(containsString("GROUP BY sector")));
         postJson("/api/widget-builder/preview", """
+                {"source":"holdings","visual":"treemap","aggregate":"sum","measureField":"market_value",
+                 "groupField":"sector"}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.kind").value("category"))
+                .andExpect(jsonPath("$.data.items[*].label").value(hasItem("Technology")));
+        postJson("/api/widget-builder/preview", """
                 {"source":"holdings","visual":"table","tableColumns":["customer","ticker","sector","market_value"],
                  "filterField":"sector","filterValue":"Energy","sortField":"market_value","limit":5}""")
                 .andExpect(jsonPath("$.data.columns[2].key").value("sector"))

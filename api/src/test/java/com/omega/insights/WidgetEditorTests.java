@@ -166,6 +166,22 @@ class WidgetEditorTests {
     }
 
     @Test
+    void anyCategoryWidgetCanBecomeATreemap() throws Exception {
+        mvc.perform(get("/api/widget-editor/options"))
+                .andExpect(jsonPath("$.visuals[?(@.code == 'treemap')].dataKind").value(hasItem("category")));
+
+        ObjectNode w = widget("exposure-by-sector");
+        w.put("visual", "treemap");
+        send(post("/api/widget-editor/preview"), w).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.kind").value("category"));
+        send(put("/api/widget-editor/widgets/exposure-by-sector"), w).andExpect(status().isOk());
+        mvc.perform(get("/api/widgets"))
+                .andExpect(jsonPath("$[?(@.id == 'exposure-by-sector')].visual").value(hasItem("treemap")))
+                .andExpect(jsonPath("$[?(@.id == 'exposure-by-sector')].visualLabel").value(hasItem("Treemap")));
+        mvc.perform(get("/api/widgets/exposure-by-sector/data")).andExpect(jsonPath("$.kind").value("category"));
+    }
+
+    @Test
     void refusesWidgetsThatWouldNotWork() throws Exception {
         ObjectNode w = widget("customers-by-segment");
         w.put("dataQuery", "SELECT name FROM customer");

@@ -18,6 +18,7 @@ import java.util.List;
  * @param tableColumns  the columns of a table widget; empty for other visuals
  * @param tableRowLink  the record view a click on a row of a table widget opens, or null
  * @param statusBands   status colour and label by value, for KPI widgets; empty for other visuals
+ * @param additive      the category values add up to a total, so part-of-whole visuals suit the widget (null: yes)
  * @param detailQuery   the records behind the widget; :category is the clicked chart category, or null
  * @param detailColumns the columns of the records table
  * @param detailRowLink the record view a click on a records row opens, or null
@@ -35,6 +36,7 @@ public record WidgetEdit(
         List<ColumnSpec> tableColumns,
         ColumnSpec.Link tableRowLink,
         List<StatusBand> statusBands,
+        Boolean additive,
         @NotBlank @Size(max = 100) String detailTitle,
         @NotBlank @Size(max = 4000) String detailQuery,
         List<ColumnSpec> detailColumns,
@@ -43,6 +45,7 @@ public record WidgetEdit(
     public WidgetEdit {
         tableColumns = tableColumns == null ? List.of() : List.copyOf(tableColumns);
         statusBands = statusBands == null ? List.of() : List.copyOf(statusBands);
+        additive = additive == null || additive;
         detailColumns = detailColumns == null ? List.of() : List.copyOf(detailColumns);
     }
 }

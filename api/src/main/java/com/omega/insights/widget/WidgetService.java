@@ -106,7 +106,8 @@ public class WidgetService {
                 .max(Comparator.comparing(b -> b.fromValue() == null ? Long.MIN_VALUE : b.fromValue()))
                 .orElse(null);
         return new WidgetData.Kpi(r.value(), valueFormat, r.caption(),
-                band == null ? null : band.status(), band == null ? null : band.label());
+                band == null ? null : band.status(), band == null ? null : band.label(),
+                bands.isEmpty() ? null : List.copyOf(bands));
     }
 
     private WidgetDefinition definition(String widgetId) {

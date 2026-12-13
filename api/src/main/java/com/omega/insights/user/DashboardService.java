@@ -1,6 +1,7 @@
 package com.omega.insights.user;
 
 import com.omega.insights.access.WidgetAdminAccess;
+import com.omega.insights.widget.VisualOption;
 import com.omega.insights.widget.WidgetCatalog;
 import com.omega.insights.widget.WidgetDefinition;
 import com.omega.insights.widget.WidgetSize;
@@ -59,8 +60,16 @@ public class DashboardService {
         AppUser user = user(userId);
         if (!user.isDashboardInitialized()) return reset(userId);
         Set<String> enabled = enabledWidgetIds();
+        // A chosen visual that no longer suits the widget (an admin changed it) falls back to the widget's own.
+        Map<String, List<String>> suitable = new java.util.HashMap<>();
         return toDashboard(widgets.findByUserIdOrderByPosition(userId).stream()
-                .filter(r -> enabled.contains(r.getWidgetId())).toList());
+                .filter(r -> enabled.contains(r.getWidgetId()))
+                .map(r -> r.getVisual() == null || suitable.computeIfAbsent(r.getWidgetId(),
+                        id -> catalog.suitableVisuals(catalog.find(id).orElseThrow())).contains(r.getVisual())
+                        ? r
+                        : new DashboardWidget(userId, r.getInstanceId(), r.getWidgetId(), r.getPosition(), r.getX(),
+                                r.getY(), r.getW(), r.getH(), null))
+                .toList());
     }
 
     public Dashboard save(String userId, Dashboard dashboard) {
@@ -81,14 +90,15 @@ public class DashboardService {
             if (g == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No layout for instance: " + w.instanceId());
             }
-            rows.add(new DashboardWidget(userId, w.instanceId(), w.widgetId(), rows.size(), g.x(), g.y(), g.w(), g.h()));
+            rows.add(new DashboardWidget(userId, w.instanceId(), w.widgetId(), rows.size(), g.x(), g.y(), g.w(), g.h(),
+                    chosenVisual(w)));
         }
         List<DashboardWidget> visible = List.copyOf(rows);
         // The page never sees disabled widgets, so keep their saved rows as they are.
         for (DashboardWidget old : widgets.findByUserIdOrderByPosition(userId)) {
             if (!enabled.contains(old.getWidgetId()) && !seen.contains(old.getInstanceId())) {
                 rows.add(new DashboardWidget(userId, old.getInstanceId(), old.getWidgetId(), rows.size(),
-                        old.getX(), old.getY(), old.getW(), old.getH()));
+                        old.getX(), old.getY(), old.getW(), old.getH(), old.getVisual()));
             }
         }
         replace(user, rows);
@@ -107,10 +117,23 @@ public class DashboardService {
             String instanceId = newInstanceId(widgetId);
             int[] spot = findSpot(placed, size.w(), size.h());
             placed.add(new Dashboard.GridItem(instanceId, spot[0], spot[1], size.w(), size.h()));
-            rows.add(new DashboardWidget(userId, instanceId, widgetId, rows.size(), spot[0], spot[1], size.w(), size.h()));
+            rows.add(new DashboardWidget(userId, instanceId, widgetId, rows.size(), spot[0], spot[1], size.w(), size.h(),
+                    null));
         }
         replace(user, rows);
         return toDashboard(rows);
+    }
+
+    /** The visual a user chose for a widget: null for the widget's own; 400 when it does not suit the widget. */
+    private String chosenVisual(Dashboard.WidgetInstance w) {
+        if (w.visual() == null || w.visual().isBlank()) return null;
+        WidgetDefinition def = catalog.find(w.widgetId()).orElseThrow();
+        if (w.visual().equals(def.visual())) return null;
+        VisualOption visual = catalog.visual(w.visual()).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown visual: " + w.visual()));
+        String why = visual.unsuitableFor(def, catalog.statusBands(def.id()));
+        if (why != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, def.title() + ": " + why);
+        return visual.code();
     }
 
     private Set<String> enabledWidgetIds() {
@@ -130,7 +153,8 @@ public class DashboardService {
 
     private static Dashboard toDashboard(List<DashboardWidget> rows) {
         return new Dashboard(
-                rows.stream().map(r -> new Dashboard.WidgetInstance(r.getInstanceId(), r.getWidgetId())).toList(),
+                rows.stream().map(r -> new Dashboard.WidgetInstance(r.getInstanceId(), r.getWidgetId(), r.getVisual()))
+                        .toList(),
                 rows.stream().map(r -> new Dashboard.GridItem(r.getInstanceId(), r.getX(), r.getY(), r.getW(), r.getH()))
                         .toList());
     }

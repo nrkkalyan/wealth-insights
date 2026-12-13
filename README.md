@@ -118,7 +118,7 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   A new widget can be added with `enabled = FALSE`, tested in a test environment by switching it on there, then
   released to prod with that changeset.
 - **Custom widgets (widget builder).** For admins, where widget admin is on, the header has a *Widget builder* button. It opens
-  a page where you pick the records (a source), how to show them (number, bars, donut, trend, table), what to
+  a page where you pick the records (a source), how to show them (number, bars, donut, treemap, trend, table), what to
   calculate (count, sum, average, ...), a grouping or date, and an optional filter, with a live preview. The server
   writes the SQL itself, only from names in `widget_source`, `widget_source_field` and `widget_aggregate`; a filter
   value must be an existing value of its column, so nothing typed on the page becomes SQL. Custom widgets are rows
@@ -136,6 +136,22 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   widget's own (`widget-<id>-table` / `widget-<id>-detail`). Prod is changed with the *Liquibase changeset* the
   editor exports. The SQL runs with the application's database rights, which is one reason the editor exists only
   where widget admin is on.
+- **Chart types and "Show as".** Every user can show a widget on their own dashboard as another chart type:
+  *Show as* in the widget's menu (saved in `dashboard_widget.visual`; maximize uses it too). Admins set the default
+  for everyone in the widget editor. Only chart types that suit the widget are offered:
+
+  | Data | Chart types | Suits a widget when |
+  |---|---|---|
+  | one value per category | bar, horizontal bars, lollipop, donut, pie, treemap, waffle, Pareto | donut, pie, treemap, waffle and Pareto show parts of a whole: the values must add up (`widget.additive`; builder widgets: count or sum) and be positive. Donut, pie and waffle take at most 8 categories |
+  | values over time | trend line, area, step | always |
+  | one number | number, gauge, bullet | gauge and bullet draw a scale from the KPI's status bands: at least two, and values that cannot be negative |
+  | rows | table | always (tables have no alternatives) |
+
+  The rules are columns of `widget_visual` (`data_kind`, `part_of_whole`, `max_items`, `needs_status_bands`) and are
+  checked by the server on every save (dashboard, editor, builder); the page also leaves out the ones today's data
+  does not fit. A chosen chart type that stops suiting the widget falls back to the widget's own. In the editor,
+  *The values add up to a whole* sets `widget.additive` (off for *Customers by sector*: a customer counts in every
+  sector they hold).
 - **Customers by sector.** Sector belongs to instruments, so a customer is in every sector they hold. The view
   `v_customer_sector_row` has one row per customer and sector held: holdings, exposure (market value) and that
   sector's share of the customer's holdings. The *Customers by sector* widget (Customer group) counts the customers

@@ -58,12 +58,12 @@ export function DashboardGrid() {
           compactor={verticalCompactor}
           onLayoutChange={(next) => updateLayout(next)}
         >
-          {dashboard.widgets.map(({ instanceId, widgetId }) => {
+          {dashboard.widgets.map(({ instanceId, widgetId, visual }) => {
             const def = catalog.get(widgetId);
             return (
               <div key={instanceId} id={`dashboard-widget-${instanceId}`}>
                 {def ? (
-                  <WidgetCard instanceId={instanceId} def={def} />
+                  <WidgetCard instanceId={instanceId} def={def} chosenVisual={visual ?? null} />
                 ) : (
                   <div id={`widget-${instanceId}`} className="widget-card">
                     <Text p="md" size="sm" c="dimmed">

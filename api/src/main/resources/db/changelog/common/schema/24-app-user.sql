@@ -38,3 +38,9 @@ CREATE INDEX ix_dashboard_widget_user ON dashboard_widget (user_id);
 --rollback DROP TABLE dashboard_widget;
 --rollback DROP TABLE app_user_default_widget;
 --rollback DROP TABLE app_user;
+
+--changeset omega-insights:dashboard-widget-visual
+--comment: A user can show a widget on their dashboard as another visual that suits it ("Show as" on the widget card); null shows the widget's own visual.
+ALTER TABLE dashboard_widget ADD COLUMN visual VARCHAR(20) REFERENCES widget_visual (code);
+
+--rollback ALTER TABLE dashboard_widget DROP COLUMN visual;

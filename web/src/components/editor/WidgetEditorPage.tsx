@@ -17,6 +17,7 @@ import {
   Select,
   SimpleGrid,
   Stack,
+  Switch,
   Text,
   TextInput,
   Textarea,
@@ -53,6 +54,7 @@ import { useUiStore } from '../../state/uiStore';
 import type { Status, ValueFormat, Visual, WidgetData } from '../../widgets/types';
 import { DataTable } from '../DataTable';
 import { WidgetVisual } from '../WidgetBody';
+import { fitsData, unsuitable } from '../../widgets/visualRules';
 import { ColumnsEditor } from './ColumnsEditor';
 import { fieldIds } from './fieldIds';
 
@@ -111,7 +113,10 @@ function Editor({ widgetId, options, initial }: { widgetId: string; options: Edi
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
   const visuals = options.visuals;
-  const dataKind = visuals.find((v) => v.code === draft.visual)?.dataKind ?? 'table';
+  // The visual can change to any that suits the widget's kind of data (fixed by its queries); its own stays listed.
+  const dataKind = visuals.find((v) => v.code === initial.visual)?.dataKind ?? 'table';
+  const suitsDraft = (v: (typeof visuals)[number], d: WidgetEdit) =>
+    unsuitable(v, { dataKind, additive: d.additive, format: d.valueFormat, bands: d.statusBands.length }) === null;
   const set = (patch: Partial<WidgetEdit>) => setDraft((d) => ({ ...d, ...patch }));
 
   const [debounced] = useDebouncedValue(draft, 500);
@@ -138,6 +143,14 @@ function Editor({ widgetId, options, initial }: { widgetId: string; options: Edi
   const leave = () => {
     if (dirty && !window.confirm('Leave without saving the changes to this widget?')) return;
     setPage('dashboard');
+  };
+
+  /** Values that stop adding up leave part-of-whole visuals: the first visual that still suits takes over. */
+  const changeAdditive = (additive: boolean) => {
+    const next = { ...draft, additive };
+    const current = visuals.find((v) => v.code === draft.visual);
+    const visual = current && suitsDraft(current, next) ? draft.visual : visuals.find((v) => suitsDraft(v, next))?.code;
+    set({ additive, visual: visual ?? draft.visual });
   };
 
   const changeVisual = (visual: Visual) => {
@@ -235,7 +248,14 @@ function Editor({ widgetId, options, initial }: { widgetId: string; options: Edi
                   {...fieldIds('editor-visual-type')}
                   label="Visual"
                   allowDeselect={false}
-                  data={visuals.map((v) => ({ value: v.code, label: v.label }))}
+                  description="Only the visuals that suit this widget's data"
+                  data={visuals
+                    .filter(
+                      (v) =>
+                        v.code === draft.visual ||
+                        (suitsDraft(v, draft) && fitsData(v, preview.data?.data ?? undefined)),
+                    )
+                    .map((v) => ({ value: v.code, label: v.label }))}
                   value={draft.visual}
                   onChange={(v) => v && changeVisual(v as Visual)}
                 />
@@ -250,6 +270,15 @@ function Editor({ widgetId, options, initial }: { widgetId: string; options: Edi
                   />
                 )}
               </SimpleGrid>
+              {dataKind === 'category' && (
+                <Switch
+                  attributes={{ root: { id: 'editor-additive' } }}
+                  label="The values add up to a whole"
+                  description="Allows pie, donut, treemap, waffle and Pareto. Turn off for averages, or when a record counts in several categories."
+                  checked={draft.additive}
+                  onChange={(e) => changeAdditive(e.currentTarget.checked)}
+                />
+              )}
               <SimpleGrid id="editor-size" cols={4} spacing="sm">
                 {(
                   [

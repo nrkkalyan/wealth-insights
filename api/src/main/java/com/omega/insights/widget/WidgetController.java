@@ -35,7 +35,13 @@ public class WidgetController {
     @GetMapping("/widgets")
     public List<WidgetDefinition.WidgetMeta> catalog(@RequestParam(defaultValue = "false") boolean all) {
         if (all) requireAdmin();
-        return (all ? catalog.all() : catalog.enabled()).stream().map(WidgetDefinition::meta).toList();
+        return (all ? catalog.all() : catalog.enabled()).stream().map(catalog::meta).toList();
+    }
+
+    /** Every visual, with when it suits a widget; each catalog entry lists the visuals that suit it. */
+    @GetMapping("/widget-visuals")
+    public List<VisualOption> visuals() {
+        return catalog.visuals();
     }
 
     /** The catalog's groups (the entity of each widget), in display order. */
@@ -64,7 +70,7 @@ public class WidgetController {
         if (!catalog.setEnabled(id, body.enabled())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown widget: " + id);
         }
-        return catalog.find(id).orElseThrow().meta();
+        return catalog.meta(catalog.find(id).orElseThrow());
     }
 
     private void requireAdmin() {

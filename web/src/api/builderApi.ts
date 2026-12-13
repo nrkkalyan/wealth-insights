@@ -8,7 +8,7 @@
 //   DELETE /api/widget-builder/widgets/{id}                -> delete one
 //   GET    /api/widget-builder/widgets/{id}/changeset      -> Liquibase changeset that adds it elsewhere
 import { useQuery } from '@tanstack/react-query';
-import type { ValueFormat, Visual, WidgetData } from '../widgets/types';
+import type { ValueFormat, Visual, VisualOption, WidgetData } from '../widgets/types';
 import { apiFetch, apiFetchText } from './client';
 
 export type FieldRole = 'dimension' | 'measure' | 'date' | 'attribute';
@@ -22,8 +22,10 @@ export interface SourceField {
 
 export interface BuilderOptions {
   sources: { code: string; label: string; entity: string; fields: SourceField[] }[];
-  aggregates: { code: string; label: string; needsField: boolean }[];
-  visuals: { code: Visual; label: string; dataKind: WidgetData['kind'] }[];
+  /** additive: results add up to a total (count, sum), so part-of-whole visuals suit them. */
+  aggregates: { code: string; label: string; needsField: boolean; additive: boolean }[];
+  /** The visuals the builder can make, with when each suits a widget. */
+  visuals: VisualOption[];
 }
 
 /** How a custom widget is built; see WidgetSpec.java for which parts each kind of visual uses. */

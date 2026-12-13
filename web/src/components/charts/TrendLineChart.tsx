@@ -1,4 +1,4 @@
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatValue } from '../../lib/format';
 import type { ValueFormat } from '../../widgets/types';
 import { ChartTooltip } from './ChartTooltip';
@@ -9,14 +9,24 @@ interface Props {
   idPrefix: string;
   points: { label: string; value: number }[];
   format: ValueFormat;
+  /** line (smooth), area (filled down to the axis) or step (holds each value until the next). */
+  shape?: 'line' | 'area' | 'step';
 }
 
 const tick = { fontSize: 12, fill: INK.secondary };
 
-export function TrendLineChart({ idPrefix, points, format }: Props) {
+export function TrendLineChart({ idPrefix, points, format, shape = 'line' }: Props) {
+  const line = {
+    dataKey: 'value',
+    stroke: SERIES[0],
+    strokeWidth: 2,
+    dot: false,
+    activeDot: { r: 4, stroke: INK.surface, strokeWidth: 2 },
+    isAnimationActive: false,
+  } as const;
   return (
     <ResponsiveContainer id={`${idPrefix}-line-chart`} width="100%" height="100%">
-      <LineChart data={points} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
+      <ComposedChart data={points} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
         <CartesianGrid vertical={false} stroke={INK.grid} />
         <XAxis dataKey="label" tick={tick} axisLine={{ stroke: INK.grid }} tickLine={false} minTickGap={16} />
         <YAxis
@@ -25,7 +35,8 @@ export function TrendLineChart({ idPrefix, points, format }: Props) {
           axisLine={false}
           tickLine={false}
           width={64}
-          domain={['auto', 'auto']}
+          // An area is measured from zero; a line may zoom in on its range.
+          domain={shape === 'area' ? [0, 'auto'] : ['auto', 'auto']}
         />
         <Tooltip
           cursor={{ stroke: INK.secondary, strokeDasharray: '3 3' }}
@@ -40,16 +51,12 @@ export function TrendLineChart({ idPrefix, points, format }: Props) {
             />
           )}
         />
-        <Line
-          type="monotone"
-          dataKey="value"
-          stroke={SERIES[0]}
-          strokeWidth={2}
-          dot={false}
-          activeDot={{ r: 4, stroke: INK.surface, strokeWidth: 2 }}
-          isAnimationActive={false}
-        />
-      </LineChart>
+        {shape === 'area' ? (
+          <Area type="monotone" {...line} fill={SERIES[0]} fillOpacity={0.14} />
+        ) : (
+          <Line type={shape === 'step' ? 'stepAfter' : 'monotone'} {...line} />
+        )}
+      </ComposedChart>
     </ResponsiveContainer>
   );
 }

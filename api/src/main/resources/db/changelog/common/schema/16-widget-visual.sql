@@ -16,3 +16,13 @@ CREATE TABLE widget_visual (
 );
 
 --rollback DROP TABLE widget_visual;
+
+--changeset omega-insights:widget-visual-suitability
+--comment: When a visual suits a widget, beyond drawing the same data kind. part_of_whole: draws shares of a total (the widget's values must add up, and be positive). max_items: draws at most this many categories (each needs its own colour). needs_status_bands: draws a scale from the KPI's status bands (at least two, and values that cannot be negative).
+ALTER TABLE widget_visual ADD COLUMN part_of_whole BOOLEAN DEFAULT FALSE NOT NULL;
+ALTER TABLE widget_visual ADD COLUMN max_items INT;
+ALTER TABLE widget_visual ADD COLUMN needs_status_bands BOOLEAN DEFAULT FALSE NOT NULL;
+
+--rollback ALTER TABLE widget_visual DROP COLUMN needs_status_bands;
+--rollback ALTER TABLE widget_visual DROP COLUMN max_items;
+--rollback ALTER TABLE widget_visual DROP COLUMN part_of_whole;

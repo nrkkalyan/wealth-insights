@@ -83,8 +83,7 @@ public class WidgetEditorService {
     public EditorOptions options() {
         return new EditorOptions(
                 catalog.entities(),
-                jdbc.query("SELECT code, label, data_kind FROM widget_visual ORDER BY sort_order",
-                        (rs, n) -> new EditorOptions.Visual(rs.getString(1), rs.getString(2), rs.getString(3))),
+                catalog.visuals(),
                 jdbc.query("SELECT code, entity_code FROM record_view ORDER BY code",
                         (rs, n) -> new EditorOptions.RecordView(rs.getString(1), rs.getString(2))));
     }
@@ -97,7 +96,7 @@ public class WidgetEditorService {
                 d.size(), d.dataQuery(),
                 table ? catalog.columns(d.tableColumnSet()) : List.of(),
                 table ? catalog.rowLink(d.tableColumnSet()) : null,
-                catalog.statusBands(d.id()), d.detailTitle(), d.detailQuery(),
+                catalog.statusBands(d.id()), d.additive(), d.detailTitle(), d.detailQuery(),
                 catalog.columns(d.detailColumnSet()), catalog.rowLink(d.detailColumnSet()));
     }
 
@@ -161,6 +160,11 @@ public class WidgetEditorService {
         WidgetEdit e = clean(raw);
         String dataKind = dataKind(e.visual());
         validate(e, dataKind);
+        // The visual may change to any that suits the widget's data; the kind of data stays as it is.
+        String why = catalog.visual(e.visual()).orElseThrow()
+                .unsuitableFor(current.dataKind(), e.additive(), valueFormat(dataKind, e.valueFormat()),
+                        "kpi".equals(dataKind) ? e.statusBands() : List.of());
+        if (why != null) throw bad(why);
         EditPreview check = preview(e);
         if (check.dataError() != null) throw bad("Widget query: " + check.dataError());
         if (check.detailError() != null) throw bad("Records query: " + check.detailError());
@@ -176,11 +180,11 @@ public class WidgetEditorService {
             jdbc.update("""
                     UPDATE widget SET title = ?, description = ?, entity_code = ?, visual = ?, value_format = ?,
                            default_w = ?, default_h = ?, min_w = ?, min_h = ?, data_query = ?, table_column_set = ?,
-                           detail_title = ?, detail_column_set = ?, detail_query = ?
+                           detail_title = ?, detail_column_set = ?, detail_query = ?, additive = ?
                     WHERE widget_id = ?
                     """, e.title(), e.description(), e.entity(), e.visual(), valueFormat(dataKind, e.valueFormat()),
                     s.w(), s.h(), s.minW(), s.minH(), e.dataQuery(), tableSet, e.detailTitle(), detailSet,
-                    e.detailQuery(), id);
+                    e.detailQuery(), e.additive(), id);
             // The widget's own table columns are no longer needed once it stops being a table.
             String ownTable = ownSetId(id, "table");
             if (ownTable.equals(current.tableColumnSet()) && !ownTable.equals(tableSet)) deleteSet(ownTable);
@@ -286,7 +290,8 @@ public class WidgetEditorService {
                 .append("    table_column_set = ").append(literal(d.tableColumnSet())).append(",\n")
                 .append("    detail_title = ").append(literal(e.detailTitle()))
                 .append(", detail_column_set = ").append(literal(d.detailColumnSet())).append(",\n")
-                .append("    detail_query = ").append(literal(e.detailQuery())).append('\n')
+                .append("    detail_query = ").append(literal(e.detailQuery()))
+                .append(", additive = ").append(Boolean.TRUE.equals(e.additive()) ? "TRUE" : "FALSE").append('\n')
                 .append("WHERE widget_id = ").append(literal(id)).append(";\n\n");
         sql.append("DELETE FROM widget_status_band WHERE widget_id = ").append(literal(id)).append(";\n");
         if ("kpi".equals(dataKind) && !e.statusBands().isEmpty()) {
@@ -429,7 +434,7 @@ public class WidgetEditorService {
                 e.tableColumns().stream().map(WidgetEditorService::clean).toList(), clean(e.tableRowLink()),
                 e.statusBands().stream().map(b -> new StatusBand(b.fromValue(), blankToNull(b.status()),
                         trim(b.label()))).toList(),
-                trim(e.detailTitle()), strip(e.detailQuery()),
+                e.additive(), trim(e.detailTitle()), strip(e.detailQuery()),
                 e.detailColumns().stream().map(WidgetEditorService::clean).toList(), clean(e.detailRowLink()));
     }
 

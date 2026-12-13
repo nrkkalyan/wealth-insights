@@ -100,20 +100,22 @@ export function BuilderForm({ options, draft, onChange }: Props) {
           </Text>
           <Chip.Group value={spec.visual} onChange={(v) => setSpec(changeVisual(spec, v as Visual))}>
             <Group id="builder-form-visual-options" gap={6}>
-              {options.visuals.map((v) => {
-                const Icon = VISUAL_ICON[v.code];
-                return (
-                  <Chip
-                    key={v.code}
-                    attributes={{ root: { id: `builder-visual-${v.code}` } }}
-                    value={v.code}
-                    variant="light"
-                    icon={<Icon size={14} />}
-                  >
-                    {v.label}
-                  </Chip>
-                );
-              })}
+              {options.visuals
+                .filter((v) => !v.partOfWhole || !aggregate || aggregate.additive || v.code === spec.visual)
+                .map((v) => {
+                  const Icon = VISUAL_ICON[v.code];
+                  return (
+                    <Chip
+                      key={v.code}
+                      attributes={{ root: { id: `builder-visual-${v.code}` } }}
+                      value={v.code}
+                      variant="light"
+                      icon={<Icon size={14} />}
+                    >
+                      {v.label}
+                    </Chip>
+                  );
+                })}
             </Group>
           </Chip.Group>
         </div>
@@ -126,7 +128,12 @@ export function BuilderForm({ options, draft, onChange }: Props) {
             <Select
               {...fieldIds('aggregate')}
               label="Calculate"
-              data={options.aggregates.map((a) => ({ value: a.code, label: a.label }))}
+              data={options.aggregates.map((a) => ({
+                value: a.code,
+                label: a.label,
+                // Parts of a whole only add up from counts and sums.
+                disabled: !a.additive && !!options.visuals.find((v) => v.code === spec.visual)?.partOfWhole,
+              }))}
               value={spec.aggregate ?? null}
               allowDeselect={false}
               onChange={(v) => patchSpec({ aggregate: v })}

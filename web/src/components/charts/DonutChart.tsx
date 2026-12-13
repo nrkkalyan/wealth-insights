@@ -11,10 +11,12 @@ interface Props {
   items: { label: string; value: number }[];
   format: ValueFormat;
   onSelect?: (label: string) => void;
+  /** false draws a pie: no hole, and the total heads the legend instead. */
+  hole?: boolean;
 }
 
 /** Part-of-whole donut with a legend that also shows values, so identity never relies on color alone. */
-export function DonutChart({ idPrefix, items, format, onSelect }: Props) {
+export function DonutChart({ idPrefix, items, format, onSelect, hole = true }: Props) {
   const total = items.reduce((s, i) => s + i.value, 0);
   const data = items.map((item, idx) => ({ ...item, fill: SERIES[idx % SERIES.length] }));
 
@@ -27,7 +29,7 @@ export function DonutChart({ idPrefix, items, format, onSelect }: Props) {
               data={data}
               dataKey="value"
               nameKey="label"
-              innerRadius="58%"
+              innerRadius={hole ? '58%' : 0}
               outerRadius="92%"
               stroke={INK.surface}
               strokeWidth={2}
@@ -55,16 +57,28 @@ export function DonutChart({ idPrefix, items, format, onSelect }: Props) {
             />
           </PieChart>
         </ResponsiveContainer>
-        <div id={`${idPrefix}-donut-total`} className="donut-total">
-          <Text size="xs" c="dimmed">
-            Total
-          </Text>
-          <Text fw={600} size="sm">
-            {formatValue(total, format, true)}
-          </Text>
-        </div>
+        {hole && (
+          <div id={`${idPrefix}-donut-total`} className="donut-total">
+            <Text size="xs" c="dimmed">
+              Total
+            </Text>
+            <Text fw={600} size="sm">
+              {formatValue(total, format, true)}
+            </Text>
+          </div>
+        )}
       </div>
       <ul className="donut-legend">
+        {!hole && (
+          <li className="legend-total">
+            <Text size="xs" c="dimmed">
+              Total
+            </Text>
+            <Text size="xs" fw={600}>
+              {formatValue(total, format, true)}
+            </Text>
+          </li>
+        )}
         {data.map((d) => (
           <li key={d.label}>
             <UnstyledButton className="legend-row" onClick={() => onSelect?.(d.label)} disabled={!onSelect}>

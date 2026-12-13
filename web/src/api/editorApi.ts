@@ -6,12 +6,22 @@
 //   PUT  /api/widget-editor/widgets/{id}            -> save the changes (both queries must run and fit)
 //   GET  /api/widget-editor/widgets/{id}/changeset  -> Liquibase changeset that brings the widget to prod
 import { useQuery } from '@tanstack/react-query';
-import type { ColumnLink, ColumnSpec, DetailSet, Status, ValueFormat, Visual, WidgetData } from '../widgets/types';
+import type {
+  ColumnLink,
+  ColumnSpec,
+  DetailSet,
+  Status,
+  ValueFormat,
+  Visual,
+  VisualOption,
+  WidgetData,
+} from '../widgets/types';
 import { apiFetch, apiFetchText } from './client';
 
 export interface EditorOptions {
   entities: string[];
-  visuals: { code: Visual; label: string; dataKind: WidgetData['kind'] }[];
+  /** Every visual, with when it suits a widget. */
+  visuals: VisualOption[];
   recordViews: { code: string; entity: string }[];
 }
 
@@ -35,6 +45,8 @@ export interface WidgetEdit {
   tableColumns: ColumnSpec[];
   tableRowLink: ColumnLink | null;
   statusBands: StatusBand[];
+  /** The category values add up to a total, so part-of-whole visuals (pie, donut, treemap, ...) suit the widget. */
+  additive: boolean;
   detailTitle: string;
   detailQuery: string;
   detailColumns: ColumnSpec[];

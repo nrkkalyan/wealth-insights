@@ -43,3 +43,9 @@ CREATE TABLE widget_status_band (
 
 --rollback DROP TABLE widget_status_band;
 --rollback DROP TABLE widget;
+
+--changeset omega-insights:widget-additive
+--comment: additive: the widget's category values add up to a meaningful total, so part-of-whole visuals (pie, donut, treemap, waffle, Pareto) suit it. Not so for averages, or when a record counts in several categories. Builder widgets take it from their aggregate (count and sum add up).
+ALTER TABLE widget ADD COLUMN additive BOOLEAN DEFAULT TRUE NOT NULL;
+
+--rollback ALTER TABLE widget DROP COLUMN additive;

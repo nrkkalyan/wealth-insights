@@ -17,6 +17,23 @@ interface Props {
 
 const STATUS_ICON = { good: IconCircleCheck, warning: IconAlertTriangle, critical: IconAlertOctagon };
 
+/** A KPI's status as icon + label on a tint of its colour, so it never relies on colour alone. */
+export function StatusBadge({ id, status, label }: { id: string; status: Status; label?: string }) {
+  const Icon = STATUS_ICON[status];
+  return (
+    <Badge
+      id={id}
+      size="sm"
+      variant="light"
+      radius="sm"
+      leftSection={<Icon size={12} color={STATUS[status]} />}
+      styles={{ root: { color: INK.primary, background: `${STATUS[status]}22`, textTransform: 'none' } }}
+    >
+      {label}
+    </Badge>
+  );
+}
+
 /** Single headline number. Status is shown as icon + label + color, never color alone. */
 export function KpiTile({ idPrefix, value, format, caption, status, statusLabel, large }: Props) {
   const Icon = status ? STATUS_ICON[status] : null;
@@ -36,18 +53,7 @@ export function KpiTile({ idPrefix, value, format, caption, status, statusLabel,
             {caption}
           </Text>
         )}
-        {status && Icon && (
-          <Badge
-            id={`${idPrefix}-kpi-status`}
-            size="sm"
-            variant="light"
-            radius="sm"
-            leftSection={<Icon size={12} color={STATUS[status]} />}
-            styles={{ root: { color: INK.primary, background: `${STATUS[status]}22`, textTransform: 'none' } }}
-          >
-            {statusLabel}
-          </Badge>
-        )}
+        {status && Icon && <StatusBadge id={`${idPrefix}-kpi-status`} status={status} label={statusLabel} />}
       </div>
     </div>
   );

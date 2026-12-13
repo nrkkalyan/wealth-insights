@@ -14,7 +14,10 @@ public class WidgetCatalog {
             SELECT w.widget_id, w.title, w.description, w.entity_code, w.visual, v.label AS visual_label,
                    v.data_kind, w.value_format, w.default_w, w.default_h, w.min_w, w.min_h, w.data_query,
                    w.table_column_set, w.detail_title, w.detail_column_set, w.detail_query, w.enabled,
-                   EXISTS (SELECT 1 FROM widget_builder_spec s WHERE s.widget_id = w.widget_id) AS custom
+                   EXISTS (SELECT 1 FROM widget_builder_spec s WHERE s.widget_id = w.widget_id) AS custom,
+                   COALESCE((SELECT a.sql_function IN ('COUNT', 'SUM')
+                             FROM widget_builder_spec s JOIN widget_aggregate a ON a.code = s.aggregate_code
+                             WHERE s.widget_id = w.widget_id), w.additive) AS additive
             FROM widget w
             JOIN widget_visual v ON v.code = w.visual
             JOIN widget_entity e ON e.code = w.entity_code
@@ -36,7 +39,8 @@ public class WidgetCatalog {
             rs.getString("detail_column_set"),
             rs.getString("detail_query"),
             rs.getBoolean("enabled"),
-            rs.getBoolean("custom"));
+            rs.getBoolean("custom"),
+            rs.getBoolean("additive"));
 
     private final JdbcTemplate jdbc;
 
@@ -61,6 +65,31 @@ public class WidgetCatalog {
 
     public Optional<WidgetDefinition> find(String widgetId) {
         return jdbc.query(SELECT_WIDGET + " WHERE w.widget_id = ?", WIDGET, widgetId).stream().findFirst();
+    }
+
+    /** Every visual, in display order, with when it suits a widget. */
+    public List<VisualOption> visuals() {
+        return jdbc.query("""
+                SELECT code, label, data_kind, part_of_whole, max_items, needs_status_bands
+                FROM widget_visual ORDER BY sort_order
+                """, (rs, n) -> new VisualOption(rs.getString(1), rs.getString(2), rs.getString(3), rs.getBoolean(4),
+                rs.getObject(5, Integer.class), rs.getBoolean(6)));
+    }
+
+    /** The visuals that suit a widget, by its definition: its own visual is always among them. */
+    public List<String> suitableVisuals(WidgetDefinition def) {
+        List<StatusBand> bands = "kpi".equals(def.dataKind()) ? statusBands(def.id()) : List.of();
+        return visuals().stream()
+                .filter(v -> v.code().equals(def.visual()) || v.unsuitableFor(def, bands) == null)
+                .map(VisualOption::code).toList();
+    }
+
+    public WidgetDefinition.WidgetMeta meta(WidgetDefinition def) {
+        return def.meta(suitableVisuals(def));
+    }
+
+    public Optional<VisualOption> visual(String code) {
+        return visuals().stream().filter(v -> v.code().equals(code)).findFirst();
     }
 
     /** The catalog's groups, in display order. */

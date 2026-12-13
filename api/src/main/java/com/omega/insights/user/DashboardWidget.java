@@ -23,10 +23,13 @@ public class DashboardWidget {
     private int y;
     private int w;
     private int h;
+    /** Another visual this user shows the widget as, or null for the widget's own. */
+    private String visual;
 
     protected DashboardWidget() {}
 
-    public DashboardWidget(String userId, String instanceId, String widgetId, int position, int x, int y, int w, int h) {
+    public DashboardWidget(String userId, String instanceId, String widgetId, int position, int x, int y, int w, int h,
+                           String visual) {
         this.userId = userId;
         this.instanceId = instanceId;
         this.widgetId = widgetId;
@@ -35,6 +38,7 @@ public class DashboardWidget {
         this.y = y;
         this.w = w;
         this.h = h;
+        this.visual = visual;
     }
 
     public String getUserId() { return userId; }
@@ -45,4 +49,5 @@ public class DashboardWidget {
     public int getY() { return y; }
     public int getW() { return w; }
     public int getH() { return h; }
+    public String getVisual() { return visual; }
 }

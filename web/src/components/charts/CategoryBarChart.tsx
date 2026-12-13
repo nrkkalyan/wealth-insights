@@ -10,13 +10,35 @@ interface Props {
   items: { label: string; value: number }[];
   format: ValueFormat;
   horizontal?: boolean;
+  /** Draws each bar as a thin stem with a dot at its value (horizontal). */
+  lollipop?: boolean;
   onSelect?: (label: string) => void;
+}
+
+interface BarShape {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+}
+
+/** A lollipop: a 2px stem from the axis to the value, and a dot on the value. */
+function Lollipop({ x = 0, y = 0, width = 0, height = 0 }: BarShape) {
+  const cy = y + height / 2;
+  return (
+    <g>
+      <rect x={x} y={y} width={Math.max(width, 1)} height={height} fill="transparent" />
+      <line x1={x} y1={cy} x2={x + width} y2={cy} stroke={SERIES[0]} strokeWidth={2} />
+      <circle cx={x + width} cy={cy} r={6} fill={SERIES[0]} stroke={INK.surface} strokeWidth={2} />
+    </g>
+  );
 }
 
 const tick = { fontSize: 12, fill: INK.secondary };
 
 /** Single-series bar chart: one color, since the bars compare magnitudes of one measure. */
-export function CategoryBarChart({ idPrefix, items, format, horizontal, onSelect }: Props) {
+export function CategoryBarChart({ idPrefix, items, format, horizontal: across, lollipop, onSelect }: Props) {
+  const horizontal = across || lollipop;
   const tickFormatter = (v: number) => formatValue(v, format, true);
   const tooltip = (
     <Tooltip
@@ -40,6 +62,7 @@ export function CategoryBarChart({ idPrefix, items, format, horizontal, onSelect
       fill={SERIES[0]}
       radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
       maxBarSize={horizontal ? 22 : 48}
+      shape={lollipop ? (props: unknown) => <Lollipop {...(props as BarShape)} /> : undefined}
       cursor={onSelect ? 'pointer' : undefined}
       onClick={(_, index) => onSelect?.(items[index].label)}
       isAnimationActive={false}

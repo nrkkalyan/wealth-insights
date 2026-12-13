@@ -18,11 +18,12 @@ public sealed interface WidgetData {
 
     record Item(String label, long value) {}
 
-    /** status: good, warning or critical. */
+    /** status: good, warning or critical. bands: the KPI's status bands (null when it has none), for scales. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record Kpi(long value, String format, String caption, String status, String statusLabel) implements WidgetData {
+    record Kpi(long value, String format, String caption, String status, String statusLabel, List<StatusBand> bands)
+            implements WidgetData {
         public Kpi(long value, String format, String caption) {
-            this(value, format, caption, null, null);
+            this(value, format, caption, null, null, null);
         }
     }
 

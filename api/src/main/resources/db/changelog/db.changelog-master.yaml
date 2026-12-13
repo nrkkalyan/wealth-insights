@@ -77,3 +77,5 @@ databaseChangeLog:
   - include: { file: mock/app-user-admin-mock-data.sql, relativeToChangelogFile: true, contextFilter: mock }
   - include: { file: common/data/widget-customers-by-sector.sql, relativeToChangelogFile: true }
   - include: { file: common/data/widget-builder-holding-sector.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/widget-visual-treemap.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/widget-visual-more.sql, relativeToChangelogFile: true }

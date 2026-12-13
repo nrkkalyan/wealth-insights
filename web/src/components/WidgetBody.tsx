@@ -4,6 +4,10 @@ import type { Visual, WidgetData, WidgetDefinition } from '../widgets/types';
 import { CategoryBarChart } from './charts/CategoryBarChart';
 import { DonutChart } from './charts/DonutChart';
 import { KpiTile } from './charts/KpiTile';
+import { BulletChart, GaugeChart } from './charts/KpiScaleChart';
+import { ParetoChart } from './charts/ParetoChart';
+import { WaffleChart } from './charts/WaffleChart';
+import { TreemapChart } from './charts/TreemapChart';
 import { TrendLineChart } from './charts/TrendLineChart';
 import { DataTable } from './DataTable';
 
@@ -59,22 +63,42 @@ export function WidgetVisual({
   onSelect?: (category: string) => void;
 }) {
   switch (data.kind) {
-    case 'kpi':
-      return <KpiTile idPrefix={idPrefix} {...data} large={large} />;
-    case 'category':
-      return visual === 'donut' ? (
-        <DonutChart idPrefix={idPrefix} items={data.items} format={data.format} onSelect={onSelect} />
-      ) : (
-        <CategoryBarChart
+    case 'kpi': {
+      const { kind: _kind, bands, ...kpi } = data;
+      void _kind;
+      // Gauge and bullet need the KPI's status bands; without them the number is shown.
+      if ((visual === 'gauge' || visual === 'bullet') && bands && bands.length >= 2) {
+        const Scale = visual === 'gauge' ? GaugeChart : BulletChart;
+        return <Scale idPrefix={idPrefix} {...kpi} bands={bands} large={large} />;
+      }
+      return <KpiTile idPrefix={idPrefix} {...kpi} large={large} />;
+    }
+    case 'category': {
+      const props = { idPrefix, items: data.items, format: data.format, onSelect };
+      switch (visual) {
+        case 'donut':
+          return <DonutChart {...props} />;
+        case 'pie':
+          return <DonutChart {...props} hole={false} />;
+        case 'treemap':
+          return <TreemapChart {...props} />;
+        case 'waffle':
+          return <WaffleChart {...props} />;
+        case 'pareto':
+          return <ParetoChart {...props} />;
+        default:
+          return <CategoryBarChart {...props} horizontal={visual === 'hbar'} lollipop={visual === 'lollipop'} />;
+      }
+    }
+    case 'series':
+      return (
+        <TrendLineChart
           idPrefix={idPrefix}
-          items={data.items}
+          points={data.points}
           format={data.format}
-          horizontal={visual === 'hbar'}
-          onSelect={onSelect}
+          shape={visual === 'area' ? 'area' : visual === 'step' ? 'step' : 'line'}
         />
       );
-    case 'series':
-      return <TrendLineChart idPrefix={idPrefix} points={data.points} format={data.format} />;
     case 'table':
       return <DataTable idPrefix={idPrefix} columns={data.columns} rows={data.rows} rowLink={data.rowLink} />;
   }

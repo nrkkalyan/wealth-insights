@@ -10,7 +10,10 @@ import { WidgetBody } from './WidgetBody';
 export function MaximizedWidget() {
   const widgetId = useUiStore((s) => s.maximized);
   const maximize = useUiStore((s) => s.maximize);
-  const def = useWidgetDefs().get(widgetId);
+  const visual = useUiStore((s) => s.maximizedVisual);
+  const own = useWidgetDefs().get(widgetId);
+  // Drawn as the user shows it on their dashboard ("Show as").
+  const def = own && visual ? { ...own, visual } : own;
   // Escape closes the record view on top first.
   const recordOpen = useUiStore((s) => s.records.length > 0);
 
@@ -72,9 +75,7 @@ function MaximizedContent({ def, onClose }: { def: WidgetDefinition; onClose: ()
               {category}
             </Badge>
           ) : (
-            !isTable &&
-            def.visual !== 'kpi' &&
-            def.visual !== 'line' && (
+            def.dataKind === 'category' && (
               <Text size="xs" c="dimmed">
                 Click a bar or slice to filter
               </Text>

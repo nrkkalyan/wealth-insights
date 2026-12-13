@@ -9,7 +9,7 @@ import {
   type Dashboard,
   type GridItem,
 } from '../api/userApi';
-import type { WidgetDefinition } from '../widgets/types';
+import type { Visual, WidgetDefinition } from '../widgets/types';
 
 export type { GridItem };
 
@@ -83,6 +83,8 @@ interface DashboardState {
   reload: () => Promise<void>;
   addWidget: (def: WidgetDefinition) => string | undefined;
   removeWidget: (instanceId: string) => void;
+  /** Shows a widget on this dashboard as another visual; null goes back to the widget's own. */
+  setVisual: (instanceId: string, visual: Visual | null) => void;
   updateLayout: (layout: readonly GridItem[]) => void;
   resetDashboard: () => Promise<void>;
 }
@@ -149,6 +151,15 @@ export const useDashboardStore = create<DashboardState>()((set, get) => {
       commit({
         widgets: dash.widgets.filter((w) => w.instanceId !== instanceId),
         layout: dash.layout.filter((l) => l.i !== instanceId),
+      });
+    },
+
+    setVisual: (instanceId, visual) => {
+      const dash = get().dashboard;
+      if (!dash) return;
+      commit({
+        ...dash,
+        widgets: dash.widgets.map((w) => (w.instanceId === instanceId ? { ...w, visual } : w)),
       });
     },
 

@@ -26,6 +26,8 @@
 	<properties>
 		<java.version>25</java.version>
 		<node.version>v26.13.1</node.version>
+		<!-- Where the build downloads Node itself from; npm packages come from the registry in web/.npmrc. -->
+		<node.download.root>https://nodejs.org/dist/</node.download.root>
 		<frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
 		<!-- Only api is a runnable Spring Boot app; it turns this off. -->
 		<spring-boot.run.skip>true</spring-boot.run.skip>

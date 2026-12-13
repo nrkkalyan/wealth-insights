@@ -37,6 +37,9 @@ java -jar api/target/omega-insights-api-0.0.1-SNAPSHOT.jar
 - `-DskipTests` skips the tests; `-Dweb.skip=true` skips the npm build (the UI is then left out).
 - The database is created in `./data` relative to where you run `java -jar`.
 - Stop `npm run dev` before packaging on Windows, since it can lock files in `web/node_modules`.
+- **Company mirrors:** npm packages come from the `registry` in `web/.npmrc`. That is the one place to change it,
+  and it works for plain npm and for the Maven build. `package-lock.json` needs no change. The build downloads Node
+  itself from `node.download.root` in the root `pom.xml`; set it in the pom, or pass `-Dnode.download.root=<url>`.
 
 ## API
 

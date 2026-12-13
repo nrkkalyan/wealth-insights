@@ -13,6 +13,9 @@
 # Data changesets keep the path they were first applied under (logicalFilePath), so moving a data file does not re-run it.
 databaseChangeLog:
   # ---------- schema: tables in foreign-key order, then the views that read several of them ----------
+  # value_format and kpi_status came later, and are listed first because other tables refer to them.
+  - include: { file: common/schema/00-value-format.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/00-kpi-status.sql, relativeToChangelogFile: true }
   - include: { file: common/schema/01-segment.sql, relativeToChangelogFile: true }
   - include: { file: common/schema/02-risk-profile.sql, relativeToChangelogFile: true }
   - include: { file: common/schema/03-account-type.sql, relativeToChangelogFile: true }
@@ -39,6 +42,8 @@ databaseChangeLog:
   - include: { file: common/schema/24-app-user.sql, relativeToChangelogFile: true }
 
   # ---------- reference data and settings ----------
+  - include: { file: common/data/value-format.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/kpi-status.sql, relativeToChangelogFile: true }
   - include: { file: common/data/segment.sql, relativeToChangelogFile: true }
   - include: { file: common/data/risk-profile.sql, relativeToChangelogFile: true }
   - include: { file: common/data/account-type.sql, relativeToChangelogFile: true }

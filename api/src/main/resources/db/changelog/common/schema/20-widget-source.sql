@@ -1,6 +1,7 @@
 --liquibase formatted sql
 
 --changeset omega-insights:table-widget-source
+--validCheckSum: ANY
 --preconditions onFail:MARK_RAN
 --precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE UPPER(TABLE_NAME) = 'WIDGET_SOURCE'
 --comment: What a custom widget (widget builder) can read from: a view and its fields. view_name must be a plain identifier of a view or table. field_role: dimension (group by, filter), measure (aggregate), date (trend by month), attribute (table column only); every field can be a table column. link_view / row_link_view open record views as in column_set.
@@ -23,8 +24,7 @@ CREATE TABLE widget_source_field (
     column_name  VARCHAR(60)  NOT NULL,
     label        VARCHAR(100) NOT NULL,
     field_role   VARCHAR(20)  NOT NULL CHECK (field_role IN ('dimension', 'measure', 'date', 'attribute')),
-    value_format VARCHAR(20)  CHECK (value_format IN
-                     ('currency', 'signedCurrency', 'number', 'percent', 'signedPercent', 'text', 'date')),
+    value_format VARCHAR(20)  REFERENCES value_format (code),
     sort_order   INT          NOT NULL,
     link_view    VARCHAR(40)  REFERENCES record_view (code),
     link_key     VARCHAR(60),

@@ -168,6 +168,10 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   links in the row, such as an account's customer, still work): set per table by `column_set.row_link_view` /
   `row_link_key` (and `widget_source` for the builder).
 - **Settings** are in `app_setting` (app name, locale, reporting currency, concentration limit).
+- **Value formats and KPI statuses** are lists in `value_format` (currency, number, percent, ...) and `kpi_status`
+  (good, warning, critical), with the names the widget editor shows; widgets, columns, builder fields and status
+  bands refer to them. A new code also needs drawing on the page (`lib/format.ts`, the status colours and icons).
+  Databases made before these tables existed keep their old check lists of the same codes alongside.
 - **Changing seed data:** Liquibase runs each changeset once, so do not edit an applied file; add a new changeset
   (a new file included in the master changelog). Or, on a dev machine, edit the file and delete the database.
 

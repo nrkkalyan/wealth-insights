@@ -23,6 +23,10 @@ export interface EditorOptions {
   /** Every visual, with when it suits a widget. */
   visuals: VisualOption[];
   recordViews: { code: string; entity: string }[];
+  /** The value formats (value_format table), in display order, with their names. */
+  formats: { code: ValueFormat; label: string }[];
+  /** The KPI statuses (kpi_status table), in display order, with their names. */
+  statuses: { code: Status; label: string }[];
 }
 
 export interface StatusBand {
@@ -63,19 +67,6 @@ export interface EditPreview {
   detailColumns: string[];
   detailRowCount: number;
 }
-
-/** The value formats the page can show (lib/format.ts), as the editor names them. */
-export const FORMAT_LABELS: Record<ValueFormat, string> = {
-  currency: 'Currency',
-  signedCurrency: 'Currency, with sign',
-  number: 'Number',
-  percent: 'Percent',
-  signedPercent: 'Percent, with sign',
-  text: 'Text',
-  date: 'Date',
-};
-
-export const STATUS_LABELS: Record<Status, string> = { good: 'Good', warning: 'Warning', critical: 'Critical' };
 
 const enc = encodeURIComponent;
 const BASE = '/widget-editor';

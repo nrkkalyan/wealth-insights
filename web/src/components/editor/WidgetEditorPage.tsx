@@ -37,8 +37,6 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import {
-  FORMAT_LABELS,
-  STATUS_LABELS,
   fetchEditChangeset,
   fetchEditPreview,
   saveWidgetEdit,
@@ -67,9 +65,6 @@ const QUERY_HINT: Record<DataKind, string> = {
   series: "One row per period, oldest first: its label (such as 'Jan 26'), then its number.",
   table: 'The rows to show. Pick which of its columns the table shows below.',
 };
-
-const FORMAT_OPTIONS = Object.entries(FORMAT_LABELS).map(([value, label]) => ({ value, label }));
-const STATUS_OPTIONS = Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }));
 
 /** The widget editor: changes a widget that comes with the app, SQL included, with a live preview. Widget admin only. */
 export function WidgetEditorPage() {
@@ -264,7 +259,7 @@ function Editor({ widgetId, options, initial }: { widgetId: string; options: Edi
                     {...fieldIds('editor-value-format')}
                     label="Number format"
                     allowDeselect={false}
-                    data={FORMAT_OPTIONS}
+                    data={options.formats.map((f) => ({ value: f.code, label: f.label }))}
                     value={draft.valueFormat}
                     onChange={(v) => v && set({ valueFormat: v as ValueFormat })}
                   />
@@ -325,10 +320,15 @@ function Editor({ widgetId, options, initial }: { widgetId: string; options: Edi
                   onRowLinkChange={(tableRowLink) => set({ tableRowLink })}
                   available={preview.data?.dataColumns ?? []}
                   recordViews={options.recordViews}
+                  formats={options.formats}
                 />
               )}
               {dataKind === 'kpi' && (
-                <StatusBandsEditor bands={draft.statusBands} onChange={(statusBands) => set({ statusBands })} />
+                <StatusBandsEditor
+                  bands={draft.statusBands}
+                  statuses={options.statuses}
+                  onChange={(statusBands) => set({ statusBands })}
+                />
               )}
             </Section>
 
@@ -362,6 +362,7 @@ function Editor({ widgetId, options, initial }: { widgetId: string; options: Edi
                 onRowLinkChange={(detailRowLink) => set({ detailRowLink })}
                 available={preview.data?.detailColumns ?? []}
                 recordViews={options.recordViews}
+                formats={options.formats}
               />
             </Section>
           </Stack>
@@ -431,7 +432,15 @@ function QueryResult({ id, columns, error }: { id: string; columns?: string[]; e
   );
 }
 
-function StatusBandsEditor({ bands, onChange }: { bands: StatusBand[]; onChange: (bands: StatusBand[]) => void }) {
+function StatusBandsEditor({
+  bands,
+  statuses,
+  onChange,
+}: {
+  bands: StatusBand[];
+  statuses: EditorOptions['statuses'];
+  onChange: (bands: StatusBand[]) => void;
+}) {
   const change = (i: number, patch: Partial<StatusBand>) =>
     onChange(bands.map((b, j) => (j === i ? { ...b, ...patch } : b)));
   return (
@@ -459,7 +468,7 @@ function StatusBandsEditor({ bands, onChange }: { bands: StatusBand[]; onChange:
             size="xs"
             label="Status"
             allowDeselect={false}
-            data={STATUS_OPTIONS}
+            data={statuses.map((s) => ({ value: s.code, label: s.label }))}
             value={b.status}
             onChange={(v) => v && change(i, { status: v as Status })}
             style={{ flex: 1 }}

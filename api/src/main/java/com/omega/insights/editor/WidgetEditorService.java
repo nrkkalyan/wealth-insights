@@ -44,12 +44,6 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class WidgetEditorService {
 
-    /** The value formats the web page can show; the same list as the CHECK constraints on value_format. */
-    static final Set<String> FORMATS =
-            Set.of("currency", "signedCurrency", "number", "percent", "signedPercent", "text", "date");
-    /** The statuses a KPI band can have; the same list as the CHECK constraint on widget_status_band.status. */
-    static final Set<String> STATUSES = Set.of("good", "warning", "critical");
-
     static final int MAX_ROWS = 200;
     static final int PREVIEW_RECORDS = 50;
     static final int QUERY_SECONDS = 10;
@@ -85,7 +79,19 @@ public class WidgetEditorService {
                 catalog.entities(),
                 catalog.visuals(),
                 jdbc.query("SELECT code, entity_code FROM record_view ORDER BY code",
-                        (rs, n) -> new EditorOptions.RecordView(rs.getString(1), rs.getString(2))));
+                        (rs, n) -> new EditorOptions.RecordView(rs.getString(1), rs.getString(2))),
+                choices("value_format"),
+                choices("kpi_status"));
+    }
+
+    /** The rows of a code list (value_format, kpi_status), in display order. */
+    private List<EditorOptions.Choice> choices(String table) {
+        return jdbc.query("SELECT code, label FROM " + table + " ORDER BY sort_order",
+                (rs, n) -> new EditorOptions.Choice(rs.getString(1), rs.getString(2)));
+    }
+
+    private Set<String> codes(String table) {
+        return choices(table).stream().map(EditorOptions.Choice::code).collect(java.util.stream.Collectors.toSet());
     }
 
     /** The widget as the editor shows it. Custom widgets are returned too, marked, so the page can send them on. */
@@ -342,7 +348,9 @@ public class WidgetEditorService {
     private void validate(WidgetEdit e, String dataKind) {
         if (dataKind == null) throw bad("Unknown visual: " + e.visual());
         if (!catalog.entities().contains(e.entity())) throw bad("Unknown record type: " + e.entity());
-        if (!"table".equals(dataKind) && !FORMATS.contains(e.valueFormat())) throw bad("Pick a number format");
+        if (!"table".equals(dataKind) && !codes("value_format").contains(e.valueFormat())) {
+            throw bad("Pick a number format");
+        }
         WidgetSize s = e.size();
         if (s.minW() < 1 || s.minW() > s.w() || s.w() > GRID_COLUMNS) {
             throw bad("Width: the minimum must be at least 1 and the default at most " + GRID_COLUMNS
@@ -354,7 +362,10 @@ public class WidgetEditorService {
         }
         if ("kpi".equals(dataKind)) {
             for (StatusBand b : e.statusBands()) {
-                if (!STATUSES.contains(b.status())) throw bad("A status band needs a status: good, warning or critical");
+                if (!codes("kpi_status").contains(b.status())) {
+                    throw bad("A status band needs a status: " + String.join(", ",
+                            choices("kpi_status").stream().map(EditorOptions.Choice::code).toList()));
+                }
                 if (b.label() == null || b.label().isBlank() || b.label().length() > 60) {
                     throw bad("Every status band needs a label of at most 60 characters");
                 }
@@ -411,7 +422,7 @@ public class WidgetEditorService {
             if (!keys.contains(c.key())) return "The query returns no column " + c.key() + " (it returns "
                     + String.join(", ", keys) + ")";
             if (c.header() == null || c.header().length() > 100) return "Column " + c.key() + " needs a header";
-            if (c.format() != null && !FORMATS.contains(c.format())) return "Unknown format " + c.format();
+            if (c.format() != null && !codes("value_format").contains(c.format())) return "Unknown format " + c.format();
             String linkProblem = linkProblem("Column " + c.key() + "'s link", c.link(), views, keys);
             if (linkProblem != null) return linkProblem;
         }

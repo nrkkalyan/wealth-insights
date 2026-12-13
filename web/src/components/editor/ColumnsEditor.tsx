@@ -12,7 +12,7 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
-import { FORMAT_LABELS, type EditorOptions } from '../../api/editorApi';
+import type { EditorOptions } from '../../api/editorApi';
 import type { ColumnLink, ColumnSpec, ValueFormat } from '../../widgets/types';
 import { fieldIds } from './fieldIds';
 
@@ -26,9 +26,8 @@ interface Props {
   /** The column keys the query returns, offered as keys; empty until the preview has run. */
   available: string[];
   recordViews: EditorOptions['recordViews'];
+  formats: EditorOptions['formats'];
 }
-
-const FORMAT_OPTIONS = Object.entries(FORMAT_LABELS).map(([value, label]) => ({ value, label }));
 
 /** "marketValue" -> "Market value": a first guess at a header. */
 const headerFor = (key: string) => {
@@ -45,6 +44,7 @@ export function ColumnsEditor({
   onRowLinkChange,
   available,
   recordViews,
+  formats,
 }: Props) {
   const viewOptions = recordViews.map((v) => ({ value: v.code, label: `${v.entity} (${v.code})` }));
   const missing = available.filter((k) => !columns.some((c) => c.key === k));
@@ -87,7 +87,7 @@ export function ColumnsEditor({
                 label="Format"
                 placeholder="As returned"
                 clearable
-                data={FORMAT_OPTIONS}
+                data={formats.map((f) => ({ value: f.code, label: f.label }))}
                 value={c.format ?? null}
                 onChange={(v) => change(i, { format: (v as ValueFormat | null) ?? undefined })}
               />

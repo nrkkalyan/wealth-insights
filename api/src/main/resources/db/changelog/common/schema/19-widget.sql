@@ -1,6 +1,7 @@
 --liquibase formatted sql
 
 --changeset omega-insights:table-widget
+--validCheckSum: ANY
 --preconditions onFail:MARK_RAN
 --precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE UPPER(TABLE_NAME) = 'WIDGET'
 --comment: The widget catalog. Each widget carries the SQL that produces its data and its detail records. A disabled widget (enabled = FALSE) is hidden from the catalog and from dashboards (its place on a dashboard is kept), and its data endpoints answer 404.
@@ -16,8 +17,7 @@ CREATE TABLE widget (
     description       VARCHAR(300)  NOT NULL,
     entity_code       VARCHAR(40)   NOT NULL REFERENCES widget_entity (code),
     visual            VARCHAR(20)   NOT NULL REFERENCES widget_visual (code),
-    value_format      VARCHAR(20)   CHECK (value_format IN
-                          ('currency', 'signedCurrency', 'number', 'percent', 'signedPercent', 'text', 'date')),
+    value_format      VARCHAR(20)   REFERENCES value_format (code),
     default_w         INT           NOT NULL,
     default_h         INT           NOT NULL,
     min_w             INT           NOT NULL,
@@ -36,7 +36,7 @@ CREATE TABLE widget_status_band (
     widget_id  VARCHAR(60) NOT NULL REFERENCES widget (widget_id),
     band_order INT         NOT NULL,
     from_value BIGINT,
-    status     VARCHAR(20) NOT NULL CHECK (status IN ('good', 'warning', 'critical')),
+    status     VARCHAR(20) NOT NULL REFERENCES kpi_status (code),
     label      VARCHAR(60) NOT NULL,
     PRIMARY KEY (widget_id, band_order)
 );

@@ -166,6 +166,27 @@ class WidgetEditorTests {
     }
 
     @Test
+    void formatsAndStatusesComeFromTheirTables() throws Exception {
+        mvc.perform(get("/api/widget-editor/options"))
+                .andExpect(jsonPath("$.formats[0].code").value("currency"))
+                .andExpect(jsonPath("$.formats[?(@.code == 'signedCurrency')].label").value(hasItem("Currency, with sign")))
+                .andExpect(jsonPath("$.statuses[*].code").value(org.hamcrest.Matchers.contains("good", "warning", "critical")));
+
+        ObjectNode w = widget("customer-count");
+        w.put("valueFormat", "roman");
+        send(put("/api/widget-editor/widgets/customer-count"), w).andExpect(status().isBadRequest())
+                .andExpect(status().reason(containsString("number format")));
+        w = widget("customer-count");
+        w.putArray("statusBands").addObject().putNull("fromValue").put("status", "purple").put("label", "Odd");
+        send(put("/api/widget-editor/widgets/customer-count"), w).andExpect(status().isBadRequest())
+                .andExpect(status().reason(containsString("good, warning, critical")));
+        // The database refuses codes that are not in the lists, whatever writes them.
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
+                "UPDATE widget SET value_format = 'roman' WHERE widget_id = 'customer-count'"))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+
+    @Test
     void anyCategoryWidgetCanBecomeATreemap() throws Exception {
         mvc.perform(get("/api/widget-editor/options"))
                 .andExpect(jsonPath("$.visuals[?(@.code == 'treemap')].dataKind").value(hasItem("category")));

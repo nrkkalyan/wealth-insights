@@ -46,7 +46,7 @@ class ProdChangelogTests {
     void loadsWhatProdNeeds() {
         for (String table : new String[] {"segment", "risk_profile", "account_type", "account_status", "asset_class",
                 "strategy", "app_setting", "widget_entity", "widget_visual", "widget", "column_set", "widget_source",
-                "widget_source_field", "record_view", "access_role"}) {
+                "widget_source_field", "record_view", "access_role", "value_format", "kpi_status"}) {
             assertThat(count(table)).as(table).isPositive();
         }
         // Changesets keep the path they were first applied under, wherever the file lives now.

@@ -41,6 +41,7 @@ databaseChangeLog:
   - include: { file: common/schema/23-access-role.sql, relativeToChangelogFile: true }
   - include: { file: common/schema/24-app-user.sql, relativeToChangelogFile: true }
   - include: { file: common/schema/25-chat-suggestion.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/26-dashboard-screen.sql, relativeToChangelogFile: true }
 
   # ---------- reference data and settings ----------
   - include: { file: common/data/value-format.sql, relativeToChangelogFile: true }

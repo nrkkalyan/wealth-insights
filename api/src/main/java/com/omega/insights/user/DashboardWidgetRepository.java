@@ -7,9 +7,11 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface DashboardWidgetRepository extends JpaRepository<DashboardWidget, Long> {
 
-    List<DashboardWidget> findByUserIdOrderByPosition(String userId);
+    List<DashboardWidget> findByScreenIdOrderByPosition(Long screenId);
+
+    List<DashboardWidget> findByUserId(String userId);
 
     @Modifying
-    @Query("delete from DashboardWidget d where d.userId = :userId")
-    void deleteByUserId(String userId);
+    @Query("delete from DashboardWidget d where d.screenId = :screenId")
+    void deleteByScreenId(Long screenId);
 }

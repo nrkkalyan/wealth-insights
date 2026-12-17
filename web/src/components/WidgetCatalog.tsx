@@ -18,7 +18,7 @@ import {
 import { IconCheck, IconFlask, IconPencil, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useCurrentDashboard, useDashboardStore } from '../state/dashboardStore';
+import { useCurrentDashboard, useCurrentScreen, useDashboardStore } from '../state/dashboardStore';
 import { setWidgetEnabled, useWidgetDefs, useWidgetEntities } from '../api/widgetApi';
 import { useUiStore } from '../state/uiStore';
 import { useWidgetAdmin } from '../state/useWidgetAdmin';
@@ -38,6 +38,7 @@ export function WidgetCatalog() {
   const editWidget = useUiStore((s) => s.editWidget);
   const addWidget = useDashboardStore((s) => s.addWidget);
   const dashboard = useCurrentDashboard();
+  const screen = useCurrentScreen();
   const { list: widgetDefinitions } = useWidgetDefs();
   const { data: entities = [] } = useWidgetEntities();
   const admin = useWidgetAdmin();
@@ -68,7 +69,7 @@ export function WidgetCatalog() {
       onClose={() => setOpen(false)}
       position="right"
       size={440}
-      title="Add widget"
+      title={screen ? `Add widget to “${screen.name}”` : 'Add widget'}
       styles={{ title: { fontWeight: 700, fontSize: 18 } }}
       scrollAreaComponent={ScrollArea.Autosize}
     >

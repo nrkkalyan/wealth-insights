@@ -79,9 +79,15 @@ java -jar api/target/omega-insights-api-0.0.1-SNAPSHOT.jar
 | PUT | `/api/chat/suggestions` | Replace them: `{"questions": ["AUM by segment", ...]}`, at most 20, each up to 200 characters, none twice (admins only, where widget admin is on; otherwise 403) |
 | POST | `/api/session` | Sign in: `{"userId": "u-alex"}`; 401 for an unknown user id |
 | DELETE | `/api/session` | Sign out |
-| GET | `/api/users/{id}/dashboard` | The signed-in user's widgets and grid layout (built from the role template the first time); 403 for anyone else's |
-| PUT | `/api/users/{id}/dashboard` | Save widgets and layout (own dashboard only) |
-| DELETE | `/api/users/{id}/dashboard` | Reset to the role template; returns the new dashboard (own dashboard only) |
+| GET | `/api/users/{id}/screens` | The signed-in user's screens `[{"id", "name"}]` in tab order; the first time, one screen ("My dashboard") with the role template's widgets; 403 for anyone else's |
+| POST | `/api/users/{id}/screens` | Add an empty screen: `{"name": "Accounts"}` (blank: "Screen n"); 201 with the screen. At most 20 screens |
+| PUT | `/api/users/{id}/screens` | Put the screens in this order: `{"screenIds": [3, 1, 2]}`, each screen once |
+| PUT | `/api/users/{id}/screens/{screenId}` | Rename: `{"name": "..."}`, 1 to 40 characters, not the name of another of the user's screens (ignoring case) |
+| DELETE | `/api/users/{id}/screens/{screenId}` | Delete a screen and its widgets (400 for the last one); returns the screens left |
+| GET | `/api/users/{id}/screens/{screenId}/dashboard` | The screen's widgets and grid layout; 404 for a screen that is not the user's |
+| PUT | `/api/users/{id}/screens/{screenId}/dashboard` | Save the screen's widgets and layout |
+| DELETE | `/api/users/{id}/screens/{screenId}/dashboard` | Reset the screen to the role template; returns the new dashboard |
+| GET / PUT / DELETE | `/api/users/{id}/dashboard` | The same for the user's first screen (from before there were screens) |
 
 Every API call needs a signed-in user (otherwise 401), except signing in and `GET /api/settings`.
 
@@ -90,8 +96,8 @@ Every API call needs a signed-in user (otherwise 401), except signing in and `GE
 The dashboard has an assistant on the left (hide it with ×, bring it back with *Assistant* in the header). When a
 question matches the data, the answer is shown on the dashboard above the widgets:
 
-- If it reads like an existing widget ("customers by segment", "total AUM"), that widget is shown, with *Pin to
-  dashboard*.
+- If it reads like an existing widget ("customers by segment", "total AUM"), that widget is shown, with *Pin to this
+  screen*.
 - Otherwise a result is built for it with the widget builder: a source, a count/total/average/smallest/largest, a
   measure, a grouping ("by risk profile"), months ("per month", "trend"), a filter (a value such as "HNW" or
   "Pension") and a visual (a number, bars, a donut for a breakdown, a trend line or a "top 5" table). Admins can
@@ -199,6 +205,18 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   widget's own (`widget-<id>-table` / `widget-<id>-detail`). Prod is changed with the *Liquibase changeset* the
   editor exports. The SQL runs with the application's database rights, which is one reason the editor exists only
   where widget admin is on.
+- **Screens.** Each user can have several screens: named dashboards shown as tabs above the widgets, each with its
+  own widgets and layout (say one with a few KPIs, another with only account widgets). *New screen* adds an empty one
+  (*Add widget*, the assistant's *Pin* and the builder's *Add* put widgets on the open screen); double-click a tab, or
+  use the *…* menu, to rename it; the menu also moves a screen left or right and deletes it (not the last one).
+  *Reset layout* resets the open screen to the role template. Screens are in `dashboard_screen`, and each
+  `dashboard_widget` row has a `screen_id`. A database from before screens gets one screen per user, "My dashboard",
+  holding the widgets they had (`common/schema/26-dashboard-screen.sql`).
+- **Table columns.** In every table (table widgets, the records behind a chart, record views) drag the right edge
+  of a column header to widen or narrow that column; double-click the edge to fit the column to its content, or
+  focus it and use the arrow keys (Enter fits). Text that no longer fits ends in "…" and shows whole on hover. The
+  record tables have *Reset widths*. Widths last while the page is open (switching screens keeps them), not across a
+  reload.
 - **Chart types and "Show as".** Every user can show a widget on their own dashboard as another chart type:
   *Show as* in the widget's menu (saved in `dashboard_widget.visual`; maximize uses it too). Admins set the default
   for everyone in the widget editor. Only chart types that suit the widget are offered:

@@ -7,15 +7,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
-/** One widget placed on a user's dashboard, with its grid position. */
+/** One widget placed on one of a user's screens, with its grid position. */
 @Entity
-@Table(name = "dashboard_widget", indexes = @Index(columnList = "userId"))
+@Table(name = "dashboard_widget", indexes = {@Index(columnList = "userId"), @Index(columnList = "screenId")})
 public class DashboardWidget {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String userId;
+    private Long screenId;
     private String instanceId;
     private String widgetId;
     private int position;
@@ -28,9 +29,10 @@ public class DashboardWidget {
 
     protected DashboardWidget() {}
 
-    public DashboardWidget(String userId, String instanceId, String widgetId, int position, int x, int y, int w, int h,
-                           String visual) {
+    public DashboardWidget(String userId, Long screenId, String instanceId, String widgetId, int position, int x, int y,
+                           int w, int h, String visual) {
         this.userId = userId;
+        this.screenId = screenId;
         this.instanceId = instanceId;
         this.widgetId = widgetId;
         this.position = position;
@@ -42,6 +44,7 @@ public class DashboardWidget {
     }
 
     public String getUserId() { return userId; }
+    public Long getScreenId() { return screenId; }
     public String getInstanceId() { return instanceId; }
     public String getWidgetId() { return widgetId; }
     public int getPosition() { return position; }

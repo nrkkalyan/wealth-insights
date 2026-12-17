@@ -30,7 +30,7 @@ export function DashboardGrid() {
       <Center id="dashboard-empty" mih="60vh">
         <Stack id="dashboard-empty-message" align="center" gap="xs">
           <IconLayoutGridAdd size={40} stroke={1.4} color="#6f9cf0" />
-          <Title order={4}>Your dashboard is empty</Title>
+          <Title order={4}>This screen is empty</Title>
           <Text c="dimmed" size="sm">
             Add widgets for the customers, accounts, portfolios, holdings or instruments you want to follow.
           </Text>

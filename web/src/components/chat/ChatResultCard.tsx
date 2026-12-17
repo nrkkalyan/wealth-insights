@@ -65,12 +65,12 @@ export function ChatResultCard() {
                 hide();
               }}
             >
-              {pinned ? 'On your dashboard' : 'Pin to dashboard'}
+              {pinned ? 'On this screen' : 'Pin to this screen'}
             </Button>
           ) : (
             result.spec &&
             admin && (
-              <Tooltip label="Adds it to the widget catalog, and to your dashboard" openDelay={400}>
+              <Tooltip label="Adds it to the widget catalog, and to the open screen" openDelay={400}>
                 <Button
                   size="compact-xs"
                   variant="light"

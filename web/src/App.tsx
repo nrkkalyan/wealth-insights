@@ -12,6 +12,7 @@ import { DashboardGrid } from './components/DashboardGrid';
 import { DetailsPanel } from './components/DetailsPanel';
 import { MaximizedWidget } from './components/MaximizedWidget';
 import { RecordPanel } from './components/RecordPanel';
+import { ScreenTabs } from './components/ScreenTabs';
 import { WidgetBuilderPage } from './components/builder/WidgetBuilderPage';
 import { ChatPanel } from './components/chat/ChatPanel';
 import { ChatResultCard } from './components/chat/ChatResultCard';
@@ -49,6 +50,8 @@ function SignedInApp({ user, settings }: { user: AppUser; settings: AppSettings 
   const setCurrentUser = useDashboardStore((s) => s.setCurrentUser);
   const load = useDashboardStore((s) => s.load);
   const loadedFor = useDashboardStore((s) => s.loadedFor);
+  const screenId = useDashboardStore((s) => s.screenId);
+  const loadedScreen = useDashboardStore((s) => s.loadedScreen);
   const loadError = useDashboardStore((s) => s.loadError);
   const saveError = useDashboardStore((s) => s.saveError);
   const page = useUiStore((s) => s.page);
@@ -115,13 +118,14 @@ function SignedInApp({ user, settings }: { user: AppUser; settings: AppSettings 
               </Alert>
             )}
             <ChatResultCard />
+            {loadedFor === user.id && <ScreenTabs />}
             {loadError ? (
               <Alert id="app-load-error" color="red" variant="light" icon={<IconAlertTriangle size={16} />}>
                 Could not load {user.name}'s dashboard: {loadError}
               </Alert>
-            ) : loadedFor === user.id ? (
-              // key: remount the grid per user so each user's saved layout is applied cleanly
-              <DashboardGrid key={user.id} />
+            ) : loadedFor === user.id && screenId != null && loadedScreen === screenId ? (
+              // key: remount the grid per user and screen so each saved layout is applied cleanly
+              <DashboardGrid key={`${user.id}:${screenId}`} />
             ) : (
               <Center id="app-dashboard-loading" mih="40vh">
                 <Loader type="dots" />

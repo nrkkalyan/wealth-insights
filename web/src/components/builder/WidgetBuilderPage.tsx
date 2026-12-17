@@ -42,7 +42,7 @@ import {
   type CustomWidget,
 } from '../../api/builderApi';
 import { useWidgetDefs } from '../../api/widgetApi';
-import { useCurrentDashboard, useDashboardStore } from '../../state/dashboardStore';
+import { useCurrentDashboard, useCurrentScreen, useDashboardStore } from '../../state/dashboardStore';
 import { useUiStore } from '../../state/uiStore';
 import { VISUAL_ICON } from '../../widgets/visualIcons';
 import { WidgetVisual } from '../WidgetBody';
@@ -76,6 +76,7 @@ function Builder({ options }: { options: BuilderOptions }) {
   const addWidget = useDashboardStore((s) => s.addWidget);
   const setPage = useUiStore((s) => s.setPage);
   const dashboard = useCurrentDashboard();
+  const screen = useCurrentScreen();
   const defs = useWidgetDefs();
   const customWidgets = useCustomWidgets();
   const builderWidgetId = useUiStore((s) => s.builderWidgetId);
@@ -250,7 +251,7 @@ function Builder({ options }: { options: BuilderOptions }) {
                       setPage('dashboard');
                     }}
                   >
-                    {onDashboard ? 'On your dashboard' : 'Add to my dashboard'}
+                    {onDashboard ? `On “${screen?.name ?? 'your screen'}”` : `Add to “${screen?.name ?? 'my screen'}”`}
                   </Button>
                   <Button
                     size="xs"

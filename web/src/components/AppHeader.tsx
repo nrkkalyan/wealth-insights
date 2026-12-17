@@ -13,7 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { SESSION_KEY, signOut } from '../api/sessionApi';
 import type { AppUser } from '../api/userApi';
 import { useChatStore } from '../state/chatStore';
-import { useDashboardStore } from '../state/dashboardStore';
+import { useCurrentScreen, useDashboardStore } from '../state/dashboardStore';
 import { useUiStore } from '../state/uiStore';
 
 interface Props {
@@ -28,6 +28,7 @@ export function AppHeader({ appName, user, admin }: Props) {
   const saveNow = useDashboardStore((s) => s.saveNow);
   const clearDashboard = useDashboardStore((s) => s.clear);
   const resetDashboard = useDashboardStore((s) => s.resetDashboard);
+  const screen = useCurrentScreen();
   const setCatalogOpen = useUiStore((s) => s.setCatalogOpen);
   const page = useUiStore((s) => s.page);
   const setPage = useUiStore((s) => s.setPage);
@@ -88,7 +89,7 @@ export function AppHeader({ appName, user, admin }: Props) {
               color="white"
               leftSection={<IconRestore size={16} />}
               onClick={() => {
-                if (window.confirm(`Reset ${user.name}'s dashboard to the ${user.role} default?`))
+                if (window.confirm(`Reset "${screen?.name ?? 'this screen'}" to the ${user.role} default widgets?`))
                   void resetDashboard();
               }}
             >

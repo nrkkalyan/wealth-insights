@@ -18,7 +18,8 @@ import java.util.regex.Pattern;
 
 /**
  * The built-in way to understand a question, without any AI: it looks for the words of the widget builder's
- * options (sources, fields, aggregates and the values of dimensions) and of the widget titles.
+ * options (sources and fields with their labels and synonyms, aggregates, and the values of dimensions) and of the
+ * widget titles.
  *
  * <p>A question that reads like an existing widget's title gets that widget. Otherwise the matcher writes a
  * {@link WidgetSpec}: the source the question names, an aggregate (count, total, average, ...), a measure, a grouping
@@ -38,28 +39,6 @@ class ChatMatcher {
             "you", "total", "number", "chart", "graph", "table", "pie", "donut", "bar", "line", "over", "time",
             "it", "that", "this", "where", "each", "every", "get", "find", "want", "need", "would", "like", "us")
             .stream().map(ChatMatcher::singular).collect(java.util.stream.Collectors.toUnmodifiableSet());
-
-    private static final Map<String, List<String>> SOURCE_WORDS = Map.of(
-            "customers", List.of("customer", "client"),
-            "accounts", List.of("account"),
-            "portfolios", List.of("portfolio"),
-            "holdings", List.of("holding"),
-            "instruments", List.of("instrument", "security", "stock"));
-
-    /** More ways to say a field, besides its label. */
-    private static final Map<String, List<String>> FIELD_WORDS = Map.ofEntries(
-            Map.entry("aum", List.of("asset under management")),
-            Map.entry("market_value", List.of("value", "mv")),
-            Map.entry("unrealized_pnl", List.of("pnl", "unrealized", "gain", "profit")),
-            Map.entry("relationship_manager", List.of("rm", "advisor", "adviser", "manager")),
-            Map.entry("risk_profile", List.of("risk")),
-            Map.entry("account_type", List.of("type")),
-            Map.entry("asset_class", List.of("asset", "allocation")),
-            Map.entry("onboarded_date", List.of("onboarded", "onboarding")),
-            Map.entry("opened_date", List.of("opened")),
-            Map.entry("day_change_pct", List.of("day change", "change")),
-            Map.entry("holders", List.of("holder")),
-            Map.entry("exposure", List.of("exposure")));
 
     private static final Pattern TOP_N = Pattern.compile(
             " (top|bottom|first|largest|biggest|highest|lowest|smallest) (\\d{1,3}) ");
@@ -239,8 +218,11 @@ class ChatMatcher {
     }
 
     private Set<String> sourceNouns(BuilderOptions.Source s) {
-        Set<String> nouns = new LinkedHashSet<>(SOURCE_WORDS.getOrDefault(s.code(), List.of()));
+        // Its label and its other words (widget_source.synonyms).
+        Set<String> nouns = new LinkedHashSet<>();
         nouns.add(normalize(s.label()).trim());
+        s.synonyms().forEach(w -> nouns.add(normalize(w).trim()));
+        nouns.remove("");
         return nouns;
     }
 
@@ -253,7 +235,8 @@ class ChatMatcher {
     private List<Hit> fieldHits(String q, BuilderOptions.Source source) {
         List<Hit> hits = new ArrayList<>();
         for (BuilderOptions.Field f : source.fields()) {
-            List<String> phrases = new ArrayList<>(FIELD_WORDS.getOrDefault(f.name(), List.of()));
+            // Its label and its other words (widget_source_field.synonyms).
+            List<String> phrases = new ArrayList<>(f.synonyms() == null ? List.of() : f.synonyms());
             phrases.add(f.label());
             for (String phrase : phrases) {
                 String p = normalize(phrase).trim();

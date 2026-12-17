@@ -45,11 +45,15 @@ class WidgetAdminOffTests {
     }
 
     @Test
-    void changingTheChatSuggestionsIsForbidden() throws Exception {
+    void changingTheChatSuggestionsAndVocabularyIsForbidden() throws Exception {
         mvc.perform(put("/api/chat/suggestions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"questions\":[\"AUM by segment\"]}"))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/chat/suggestions")).andExpect(status().isOk());
+        mvc.perform(put("/api/chat/vocabulary").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sources\":[]}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/chat/vocabulary")).andExpect(status().isOk());
     }
 
     @Test

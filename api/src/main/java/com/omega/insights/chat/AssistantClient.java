@@ -34,8 +34,8 @@ class AssistantClient {
             of visuals: kpi for one number, a category visual such as bar or donut with groupField, line with \
             dateField for months, table with tableColumns), aggregate (an aggregate code; with measureField when it \
             needs one), groupField and filterField (dimension fields), filterValue (one of that field's values), \
-            sortField, sortDesc, limit (1-100). Use only the codes, field names and values listed here. If neither \
-            fits, set only reply.""";
+            sortField, sortDesc, limit (1-100). Use only the codes, field names and values listed here; synonyms are \
+            other words people use for a source or field. If neither fits, set only reply.""";
 
     private final String url;
     private final RestClient client;
@@ -81,11 +81,13 @@ class AssistantClient {
 
     record WidgetInfo(String id, String title, String description, String entity, String visual) {}
 
-    record SourceInfo(String code, String label, List<FieldInfo> fields) {}
+    /** synonyms: other words people use for it; absent when there are none. */
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    record SourceInfo(String code, String label, List<String> synonyms, List<FieldInfo> fields) {}
 
-    /** values: the values a dimension takes (for filters); null for other fields. */
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    record FieldInfo(String name, String label, String role, List<String> values) {}
+    /** values: the values a dimension takes (for filters); null for other fields. synonyms: as for a source. */
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    record FieldInfo(String name, String label, String role, List<String> synonyms, List<String> values) {}
 
     /** What the endpoint answers. Every field is optional. */
     @JsonIgnoreProperties(ignoreUnknown = true)

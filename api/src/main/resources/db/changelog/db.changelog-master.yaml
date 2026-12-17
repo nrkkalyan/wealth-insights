@@ -87,3 +87,5 @@ databaseChangeLog:
   - include: { file: common/data/widget-visual-treemap.sql, relativeToChangelogFile: true }
   - include: { file: common/data/widget-visual-more.sql, relativeToChangelogFile: true }
   - include: { file: common/data/chat-suggestion.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/value-format-part-of-whole.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/chat-synonyms.sql, relativeToChangelogFile: true }

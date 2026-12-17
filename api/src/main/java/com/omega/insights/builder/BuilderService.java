@@ -48,7 +48,7 @@ public class BuilderService {
     public BuilderOptions options() {
         return new BuilderOptions(
                 repo.sources().stream().map(s -> new BuilderOptions.Source(s.code(), s.label(), s.entity(),
-                        repo.fields(s.code()))).toList(),
+                        BuilderOptions.synonyms(s.synonyms()), repo.fields(s.code()))).toList(),
                 repo.aggregates().stream().map(a -> new BuilderOptions.Aggregate(a.code(), a.label(), a.needsField(),
                         additive(a))).toList(),
                 catalog.visuals().stream().filter(v -> !v.needsStatusBands()).toList());
@@ -250,7 +250,7 @@ public class BuilderService {
             boolean additive = repo.aggregates().stream().filter(a -> a.code().equals(spec.aggregate()))
                     .anyMatch(BuilderService::additive);
             String why = catalog.visual(visual.code()).orElseThrow()
-                    .unsuitableFor(dataKind, additive, valueFormat, List.of());
+                    .unsuitableFor(dataKind, additive, catalog.partOfWhole(valueFormat), List.of());
             if (why != null) throw bad(why);
         }
 

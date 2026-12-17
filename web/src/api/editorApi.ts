@@ -23,8 +23,11 @@ export interface EditorOptions {
   /** Every visual, with when it suits a widget. */
   visuals: VisualOption[];
   recordViews: { code: string; entity: string }[];
-  /** The value formats (value_format table), in display order, with their names. */
-  formats: { code: ValueFormat; label: string }[];
+  /**
+   * The value formats (value_format table), in display order, with their names. partOfWhole: values in it can be
+   * parts of a whole (not signed, not a percentage), so part-of-whole visuals and scales may suit them.
+   */
+  formats: { code: ValueFormat; label: string; partOfWhole: boolean }[];
   /** The KPI statuses (kpi_status table), in display order, with their names. */
   statuses: { code: Status; label: string }[];
 }

@@ -18,10 +18,13 @@ export interface SourceField {
   label: string;
   role: FieldRole;
   format?: ValueFormat;
+  /** Other words for it, besides its label, that the chat assistant understands. */
+  synonyms?: string[];
 }
 
 export interface BuilderOptions {
-  sources: { code: string; label: string; entity: string; fields: SourceField[] }[];
+  /** synonyms: other words for the source, besides its label, that the chat assistant understands. */
+  sources: { code: string; label: string; entity: string; synonyms: string[]; fields: SourceField[] }[];
   /** additive: results add up to a total (count, sum), so part-of-whole visuals suit them. */
   aggregates: { code: string; label: string; needsField: boolean; additive: boolean }[];
   /** The visuals the builder can make, with when each suits a widget. */

@@ -111,7 +111,12 @@ function Editor({ widgetId, options, initial }: { widgetId: string; options: Edi
   // The visual can change to any that suits the widget's kind of data (fixed by its queries); its own stays listed.
   const dataKind = visuals.find((v) => v.code === initial.visual)?.dataKind ?? 'table';
   const suitsDraft = (v: (typeof visuals)[number], d: WidgetEdit) =>
-    unsuitable(v, { dataKind, additive: d.additive, format: d.valueFormat, bands: d.statusBands.length }) === null;
+    unsuitable(v, {
+      dataKind,
+      additive: d.additive,
+      formatPartOfWhole: options.formats.find((f) => f.code === d.valueFormat)?.partOfWhole ?? true,
+      bands: d.statusBands.length,
+    }) === null;
   const set = (patch: Partial<WidgetEdit>) => setDraft((d) => ({ ...d, ...patch }));
 
   const [debounced] = useDebouncedValue(draft, 500);

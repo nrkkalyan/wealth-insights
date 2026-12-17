@@ -1,10 +1,20 @@
-import { ActionIcon, Badge, Button, Group, Loader, ScrollArea, Stack, Text, Textarea, Tooltip } from '@mantine/core';
-import { IconLayoutDashboard, IconMessageChatbot, IconPencil, IconSend2, IconTrash, IconX } from '@tabler/icons-react';
+import { ActionIcon, Badge, Button, Group, Loader, Menu, ScrollArea, Stack, Text, Textarea, Tooltip } from '@mantine/core';
+import {
+  IconAbc,
+  IconLayoutDashboard,
+  IconListDetails,
+  IconMessageChatbot,
+  IconPencil,
+  IconSend2,
+  IconTrash,
+  IconX,
+} from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
 import { useChatSuggestions } from '../../api/chatApi';
 import { useChatStore, type ChatMessage } from '../../state/chatStore';
 import { useWidgetAdmin } from '../../state/useWidgetAdmin';
 import { ChatSuggestionsEditor } from './ChatSuggestionsEditor';
+import { ChatVocabularyEditor } from './ChatVocabularyEditor';
 
 /** The suggested questions not asked yet; all of them again once each has been asked. */
 function notAsked(all: string[], messages: ChatMessage[]): string[] {
@@ -21,7 +31,8 @@ export function ChatPanel() {
   const reset = useChatStore((s) => s.reset);
   const setOpen = useChatStore((s) => s.setOpen);
   const [draft, setDraft] = useState('');
-  const [editing, setEditing] = useState(false);
+  /** The admin dialog that is open, if any. */
+  const [editing, setEditing] = useState<'suggestions' | 'vocabulary' | null>(null);
   // The suggested questions come from the database (chat_suggestion); admins edit them here.
   const allSuggestions = useChatSuggestions().data ?? [];
   const suggestions = notAsked(allSuggestions, messages);
@@ -48,17 +59,23 @@ export function ChatPanel() {
         </Group>
         <Group id="chat-header-actions" gap={2} wrap="nowrap">
           {admin && (
-            <Tooltip label="Edit the suggested questions" openDelay={400}>
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                size="sm"
-                aria-label="Edit the suggested questions"
-                onClick={() => setEditing(true)}
-              >
-                <IconPencil size={14} />
-              </ActionIcon>
-            </Tooltip>
+            <Menu position="bottom-end" shadow="md" width={230}>
+              <Menu.Target>
+                <Tooltip label="Set up the assistant" openDelay={400}>
+                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Set up the assistant">
+                    <IconPencil size={14} />
+                  </ActionIcon>
+                </Tooltip>
+              </Menu.Target>
+              <Menu.Dropdown id="chat-admin-menu">
+                <Menu.Item leftSection={<IconListDetails size={14} />} onClick={() => setEditing('suggestions')}>
+                  Suggested questions
+                </Menu.Item>
+                <Menu.Item leftSection={<IconAbc size={14} />} onClick={() => setEditing('vocabulary')}>
+                  Vocabulary (other words)
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
           )}
           {messages.length > 0 && (
             <Tooltip label="Clear the chat" openDelay={400}>
@@ -148,7 +165,14 @@ export function ChatPanel() {
         </Group>
       </form>
       {admin && (
-        <ChatSuggestionsEditor opened={editing} onClose={() => setEditing(false)} questions={allSuggestions} />
+        <>
+          <ChatSuggestionsEditor
+            opened={editing === 'suggestions'}
+            onClose={() => setEditing(null)}
+            questions={allSuggestions}
+          />
+          <ChatVocabularyEditor opened={editing === 'vocabulary'} onClose={() => setEditing(null)} />
+        </>
       )}
     </div>
   );

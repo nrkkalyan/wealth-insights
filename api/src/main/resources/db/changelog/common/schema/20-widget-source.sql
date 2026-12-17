@@ -33,3 +33,11 @@ CREATE TABLE widget_source_field (
 
 --rollback DROP TABLE widget_source_field;
 --rollback DROP TABLE widget_source;
+
+--changeset omega-insights:widget-source-synonyms
+--comment: Other words for a source or a field, comma-separated, besides its label: the chat assistant understands them (e.g. "client" for customers, "rm" for relationship manager), and they are sent to the AI endpoint. Admins edit them on the page where widget admin is on.
+ALTER TABLE widget_source ADD COLUMN synonyms VARCHAR(300);
+ALTER TABLE widget_source_field ADD COLUMN synonyms VARCHAR(300);
+
+--rollback ALTER TABLE widget_source_field DROP COLUMN synonyms;
+--rollback ALTER TABLE widget_source DROP COLUMN synonyms;

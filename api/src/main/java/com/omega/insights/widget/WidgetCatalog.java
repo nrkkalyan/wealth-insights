@@ -79,9 +79,26 @@ public class WidgetCatalog {
     /** The visuals that suit a widget, by its definition: its own visual is always among them. */
     public List<String> suitableVisuals(WidgetDefinition def) {
         List<StatusBand> bands = "kpi".equals(def.dataKind()) ? statusBands(def.id()) : List.of();
+        boolean parts = partOfWhole(def.valueFormat());
         return visuals().stream()
-                .filter(v -> v.code().equals(def.visual()) || v.unsuitableFor(def, bands) == null)
+                .filter(v -> v.code().equals(def.visual())
+                        || v.unsuitableFor(def.dataKind(), def.additive(), parts, bands) == null)
                 .map(VisualOption::code).toList();
+    }
+
+    /** Why the visual does not suit the widget, or null when it does. */
+    public String unsuitable(VisualOption visual, WidgetDefinition def, List<StatusBand> bands) {
+        return visual.unsuitableFor(def.dataKind(), def.additive(), partOfWhole(def.valueFormat()), bands);
+    }
+
+    /**
+     * Whether values in this format can be parts of a whole (value_format.part_of_whole). No format, or one not in
+     * the table, counts as plain amounts.
+     */
+    public boolean partOfWhole(String valueFormat) {
+        if (valueFormat == null) return true;
+        return jdbc.queryForList("SELECT part_of_whole FROM value_format WHERE code = ?", Boolean.class, valueFormat)
+                .stream().findFirst().orElse(true);
     }
 
     public WidgetDefinition.WidgetMeta meta(WidgetDefinition def) {

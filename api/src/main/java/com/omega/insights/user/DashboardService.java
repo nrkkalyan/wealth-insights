@@ -190,7 +190,7 @@ public class DashboardService {
         if (w.visual().equals(def.visual())) return null;
         VisualOption visual = catalog.visual(w.visual()).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown visual: " + w.visual()));
-        String why = visual.unsuitableFor(def, catalog.statusBands(def.id()));
+        String why = catalog.unsuitable(visual, def, catalog.statusBands(def.id()));
         if (why != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, def.title() + ": " + why);
         return visual.code();
     }

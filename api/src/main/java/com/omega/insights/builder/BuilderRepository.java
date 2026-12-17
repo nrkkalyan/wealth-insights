@@ -13,7 +13,7 @@ class BuilderRepository {
 
     record SourceRow(String code, String label, String recordNoun, String entity, String viewName,
                      String detailTitle, String detailColumnSet, String detailOrder, String rowLinkView,
-                     String rowLinkKey) {}
+                     String rowLinkKey, String synonyms) {}
 
     record AggregateRow(String code, String label, String sqlFunction, boolean needsField) {}
 
@@ -30,11 +30,11 @@ class BuilderRepository {
     List<SourceRow> sources() {
         return jdbc.query("""
                 SELECT code, label, record_noun, entity_code, view_name, detail_title, detail_column_set, detail_order,
-                       row_link_view, row_link_key
+                       row_link_view, row_link_key, synonyms
                 FROM widget_source ORDER BY sort_order
                 """, (rs, n) -> new SourceRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
                 rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9),
-                rs.getString(10)));
+                rs.getString(10), rs.getString(11)));
     }
 
     Optional<SourceRow> source(String code) {
@@ -43,10 +43,11 @@ class BuilderRepository {
 
     List<BuilderOptions.Field> fields(String sourceCode) {
         return jdbc.query("""
-                SELECT column_name, label, field_role, value_format, link_view, link_key FROM widget_source_field
-                WHERE source_code = ? ORDER BY sort_order
+                SELECT column_name, label, field_role, value_format, link_view, link_key, synonyms
+                FROM widget_source_field WHERE source_code = ? ORDER BY sort_order
                 """, (rs, n) -> new BuilderOptions.Field(rs.getString(1), rs.getString(2), rs.getString(3),
-                rs.getString(4), rs.getString(5), rs.getString(6)), sourceCode);
+                rs.getString(4), rs.getString(5), rs.getString(6), BuilderOptions.synonyms(rs.getString(7))),
+                sourceCode);
     }
 
     List<AggregateRow> aggregates() {

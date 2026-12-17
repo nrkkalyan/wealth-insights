@@ -77,6 +77,8 @@ java -jar api/target/omega-insights-api-0.0.1-SNAPSHOT.jar
 | POST | `/api/chat` | Chat assistant: `{"message": "AUM by segment"}` returns `reply`, `answeredBy` (`assistant` or `matcher`) and, when the question matched, a `result` to show on the dashboard (any signed-in user) |
 | GET | `/api/chat/suggestions` | The questions the assistant suggests, in order (any signed-in user) |
 | PUT | `/api/chat/suggestions` | Replace them: `{"questions": ["AUM by segment", ...]}`, at most 20, each up to 200 characters, none twice (admins only, where widget admin is on; otherwise 403) |
+| GET | `/api/chat/vocabulary` | Every builder source and field with its other words (`synonyms`) for the assistant (any signed-in user) |
+| PUT | `/api/chat/vocabulary` | Set the words of the sources and fields listed: `{"sources": [{"code": "customers", "synonyms": ["client"], "fields": [{"name": "segment", "synonyms": ["tier"]}]}]}`; up to 15 per item, each up to 40 characters, no commas, none twice; those not listed keep theirs (admins only, where widget admin is on) |
 | POST | `/api/session` | Sign in: `{"userId": "u-alex"}`; 401 for an unknown user id |
 | DELETE | `/api/session` | Sign out |
 | GET | `/api/users/{id}/screens` | The signed-in user's screens `[{"id", "name"}]` in tab order; the first time, one screen ("My dashboard") with the role template's widgets; 403 for anyone else's |
@@ -102,11 +104,19 @@ question matches the data, the answer is shown on the dashboard above the widget
   measure, a grouping ("by risk profile"), months ("per month", "trend"), a filter (a value such as "HNW" or
   "Pension") and a visual (a number, bars, a donut for a breakdown, a trend line or a "top 5" table). Admins can
   *Save as widget*.
-- If it matches nothing, the assistant says so and suggests questions.
+- If it matches nothing, the assistant says so, naming the sources it knows (`widget_source`) and the first
+  suggested questions.
 
 **Suggested questions.** The questions offered as buttons (at the start and under each answer) are stored in the
 `chat_suggestion` table, seeded by `common/data/chat-suggestion.sql`. Admins change them with the pencil in the
-assistant's header: add, edit, reorder and remove, then *Save*. As with widgets, that needs widget admin to be on
+assistant's header (*Suggested questions*): add, edit, reorder and remove, then *Save*.
+
+**Vocabulary.** Besides the labels of the builder's sources and fields, the assistant knows other words for them:
+"client" for customers, "security" or "stock" for instruments, "rm" or "advisor" for relationship manager, "mv" for
+market value, and so on. They are in the `synonyms` columns of `widget_source` and `widget_source_field`
+(comma-separated; seeded by `common/data/chat-synonyms.sql`), are sent to your AI endpoint with the sources and
+fields, and admins edit them with the pencil (*Vocabulary*). A field or source added to the builder is understood
+by its label at once; add its other words there. As with widgets, that needs widget admin to be on
 (`omega.widgets.admin-enabled`), so in prod they are changed with a Liquibase changeset instead.
 
 **Who understands the question.** The built-in matcher (`chat/ChatMatcher.java`) needs nothing external. To use your
@@ -228,8 +238,9 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   | one number | number, gauge, bullet | gauge and bullet draw a scale from the KPI's status bands: at least two, and values that cannot be negative |
   | rows | table | always (tables have no alternatives) |
 
-  The rules are columns of `widget_visual` (`data_kind`, `part_of_whole`, `max_items`, `needs_status_bands`) and are
-  checked by the server on every save (dashboard, editor, builder); the page also leaves out the ones today's data
+  The rules are columns of `widget_visual` (`data_kind`, `part_of_whole`, `max_items`, `needs_status_bands`), and
+  which value formats can be parts of a whole is `value_format.part_of_whole` (not signed currency, signed percent or
+  percent: those can be negative or are not amounts). They are checked by the server on every save (dashboard, editor, builder); the page also leaves out the ones today's data
   does not fit. A chosen chart type that stops suiting the widget falls back to the widget's own. In the editor,
   *The values add up to a whole* sets `widget.additive` (off for *Customers by sector*: a customer counts in every
   sector they hold).

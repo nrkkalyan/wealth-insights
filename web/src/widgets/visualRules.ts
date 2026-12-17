@@ -1,13 +1,13 @@
-import type { DataKind, ValueFormat, Visual, VisualOption, WidgetData } from './types';
+import type { DataKind, Visual, VisualOption, WidgetData } from './types';
 
 // The same rules as VisualOption.unsuitableFor on the server: a visual suits a widget when it draws the widget's kind
 // of data, part-of-whole visuals only get values that add up, and scales need the KPI's status bands.
-const NOT_PARTS = new Set<ValueFormat | null | undefined>(['signedCurrency', 'signedPercent', 'percent']);
 
 export interface WidgetTraits {
   dataKind: DataKind;
   additive: boolean;
-  format?: ValueFormat | null;
+  /** The widget's value format can be parts of a whole (value_format.part_of_whole): not signed, not a percentage. */
+  formatPartOfWhole: boolean;
   /** How many status bands the KPI has. */
   bands: number;
 }
@@ -15,10 +15,10 @@ export interface WidgetTraits {
 /** Why this visual does not suit the widget, or null when it does. */
 export function unsuitable(v: VisualOption, w: WidgetTraits): string | null {
   if (v.dataKind !== w.dataKind) return `${v.label} draws ${v.dataKind} data; this widget has ${w.dataKind} data`;
-  if (v.partOfWhole && (!w.additive || NOT_PARTS.has(w.format))) {
+  if (v.partOfWhole && (!w.additive || !w.formatPartOfWhole)) {
     return `${v.label} shows parts of a whole, and this widget's values do not add up to one`;
   }
-  if (v.needsStatusBands && (w.bands < 2 || NOT_PARTS.has(w.format))) {
+  if (v.needsStatusBands && (w.bands < 2 || !w.formatPartOfWhole)) {
     return `${v.label} draws its scale from status bands: it needs at least two, and values that cannot be negative`;
   }
   return null;

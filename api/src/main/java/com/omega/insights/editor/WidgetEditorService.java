@@ -80,7 +80,8 @@ public class WidgetEditorService {
                 catalog.visuals(),
                 jdbc.query("SELECT code, entity_code FROM record_view ORDER BY code",
                         (rs, n) -> new EditorOptions.RecordView(rs.getString(1), rs.getString(2))),
-                choices("value_format"),
+                jdbc.query("SELECT code, label, part_of_whole FROM value_format ORDER BY sort_order",
+                        (rs, n) -> new EditorOptions.Format(rs.getString(1), rs.getString(2), rs.getBoolean(3))),
                 choices("kpi_status"));
     }
 
@@ -167,8 +168,9 @@ public class WidgetEditorService {
         String dataKind = dataKind(e.visual());
         validate(e, dataKind);
         // The visual may change to any that suits the widget's data; the kind of data stays as it is.
+        boolean parts = catalog.partOfWhole(valueFormat(dataKind, e.valueFormat()));
         String why = catalog.visual(e.visual()).orElseThrow()
-                .unsuitableFor(current.dataKind(), e.additive(), valueFormat(dataKind, e.valueFormat()),
+                .unsuitableFor(current.dataKind(), e.additive(), parts,
                         "kpi".equals(dataKind) ? e.statusBands() : List.of());
         if (why != null) throw bad(why);
         EditPreview check = preview(e);

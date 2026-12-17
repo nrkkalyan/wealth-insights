@@ -13,9 +13,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The dashboard's chat assistant. Asking and reading the suggested questions are open to every signed-in user (the
- * assistant only runs queries the widget builder writes); changing the suggestions is for admins, where widget admin
- * is on.
+ * The dashboard's chat assistant. Asking, and reading the suggested questions and the vocabulary, are open to every
+ * signed-in user (the assistant only runs queries the widget builder writes); changing the suggestions or the
+ * vocabulary is for admins, where widget admin is on.
  */
 @RestController
 public class ChatController {
@@ -24,13 +24,18 @@ public class ChatController {
 
     public record SuggestionsRequest(@NotNull List<String> questions) {}
 
+    public record VocabularyRequest(@NotNull List<ChatVocabularyService.SourceChange> sources) {}
+
     private final ChatService service;
     private final ChatSuggestionService suggestions;
+    private final ChatVocabularyService vocabulary;
     private final WidgetAdminAccess access;
 
-    public ChatController(ChatService service, ChatSuggestionService suggestions, WidgetAdminAccess access) {
+    public ChatController(ChatService service, ChatSuggestionService suggestions, ChatVocabularyService vocabulary,
+                          WidgetAdminAccess access) {
         this.service = service;
         this.suggestions = suggestions;
+        this.vocabulary = vocabulary;
         this.access = access;
     }
 
@@ -50,5 +55,18 @@ public class ChatController {
     public List<String> replaceSuggestions(@Valid @RequestBody SuggestionsRequest request) {
         access.require();
         return suggestions.replace(request.questions());
+    }
+
+    /** Every source and field of the widget builder, with the other words the assistant understands for it. */
+    @GetMapping("/api/chat/vocabulary")
+    public List<ChatVocabularyService.Source> vocabulary() {
+        return vocabulary.list();
+    }
+
+    /** Sets the other words of the sources and fields listed; returns the whole vocabulary. Admins only. */
+    @PutMapping("/api/chat/vocabulary")
+    public List<ChatVocabularyService.Source> updateVocabulary(@Valid @RequestBody VocabularyRequest request) {
+        access.require();
+        return vocabulary.update(request.sources());
     }
 }

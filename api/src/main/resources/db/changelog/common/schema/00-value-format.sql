@@ -9,3 +9,9 @@ CREATE TABLE value_format (
 );
 
 --rollback DROP TABLE value_format;
+
+--changeset omega-insights:value-format-part-of-whole
+--comment: Whether values in this format are amounts of something that can be parts of a whole (a donut slice, a point on a gauge's scale). Signed values can be negative, and percentages are not amounts, so they are not. Filled in by common/data/value-format-part-of-whole.sql.
+ALTER TABLE value_format ADD COLUMN part_of_whole BOOLEAN DEFAULT TRUE NOT NULL;
+
+--rollback ALTER TABLE value_format DROP COLUMN part_of_whole;

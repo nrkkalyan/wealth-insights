@@ -24,22 +24,21 @@ public class ChatService {
     private static final Logger log = LoggerFactory.getLogger(ChatService.class);
     private static final int MAX_VALUES = 50;
 
-    static final String NO_MATCH = """
-            I could not match that to the dashboard's data. Ask about customers, accounts, portfolios, holdings or \
-            instruments, for example "AUM by segment", "how many HNW customers", "top 5 holdings by market value" or \
-            "market value by asset class".""";
+    private static final int NO_MATCH_EXAMPLES = 4;
 
     private final BuilderService builder;
     private final WidgetCatalog catalog;
     private final WidgetService widgets;
     private final AssistantClient assistant;
+    private final ChatSuggestionService suggestions;
 
     public ChatService(BuilderService builder, WidgetCatalog catalog, WidgetService widgets,
-                       AssistantClient assistant) {
+                       AssistantClient assistant, ChatSuggestionService suggestions) {
         this.builder = builder;
         this.catalog = catalog;
         this.widgets = widgets;
         this.assistant = assistant;
+        this.suggestions = suggestions;
     }
 
     public ChatAnswer answer(String question) {
@@ -58,11 +57,11 @@ public class ChatService {
     private ChatAnswer fromMatcher(String question, BuilderOptions options, List<WidgetDefinition> enabled) {
         ChatMatcher matcher = new ChatMatcher(options, enabled, this::valuesOrNone);
         Optional<ChatMatcher.Match> match = matcher.match(question);
-        if (match.isEmpty()) return new ChatAnswer(NO_MATCH, "matcher", null);
+        if (match.isEmpty()) return new ChatAnswer(noMatch(options), "matcher", null);
         ChatMatcher.Match m = match.get();
         if (m.widgetId() != null) {
             ChatAnswer.Result result = widgetResult(m.widgetId()).orElse(null);
-            return result == null ? new ChatAnswer(NO_MATCH, "matcher", null)
+            return result == null ? new ChatAnswer(noMatch(options), "matcher", null)
                     : new ChatAnswer("This matches the “" + result.title() + "” widget.", "matcher", result);
         }
         Optional<ChatAnswer.Result> result = specResult(m.spec(), null, options);
@@ -72,7 +71,29 @@ public class ChatService {
         }
         return result.map(r -> new ChatAnswer("Here is " + lowerFirst(r.title()) + ". "
                         + ChatMatcher.explain(r.spec(), options), "matcher", r))
-                .orElseGet(() -> new ChatAnswer(NO_MATCH, "matcher", null));
+                .orElseGet(() -> new ChatAnswer(noMatch(options), "matcher", null));
+    }
+
+    /**
+     * The reply when nothing matched, from the data: the sources the builder reads (widget_source) and the first
+     * suggested questions (chat_suggestion).
+     */
+    String noMatch(BuilderOptions options) {
+        StringBuilder text = new StringBuilder("I could not match that to the dashboard's data.");
+        List<String> sources = options.sources().stream().map(s -> s.label().toLowerCase(java.util.Locale.ROOT))
+                .toList();
+        if (!sources.isEmpty()) text.append(" Ask about ").append(orList(sources));
+        List<String> examples = suggestions.list().stream().limit(NO_MATCH_EXAMPLES)
+                .map(q -> "“" + q + "”").toList();
+        if (!examples.isEmpty()) text.append(sources.isEmpty() ? " Try, for example, " : ", for example ")
+                .append(orList(examples));
+        return text.append('.').toString();
+    }
+
+    /** "a", "a or b", "a, b or c". */
+    private static String orList(List<String> items) {
+        if (items.size() == 1) return items.getFirst();
+        return String.join(", ", items.subList(0, items.size() - 1)) + " or " + items.getLast();
     }
 
     // ---------- your AI endpoint ----------
@@ -84,8 +105,9 @@ public class ChatService {
                 enabled.stream().map(w -> new AssistantClient.WidgetInfo(w.id(), w.title(), w.description(),
                         w.entity(), w.visual())).toList(),
                 options.sources().stream().map(s -> new AssistantClient.SourceInfo(s.code(), s.label(),
+                        s.synonyms(),
                         s.fields().stream().map(f -> new AssistantClient.FieldInfo(f.name(), f.label(), f.role(),
-                                "dimension".equals(f.role()) ? valuesOrNone(s.code(), f.name()).stream()
+                                f.synonyms(), "dimension".equals(f.role()) ? valuesOrNone(s.code(), f.name()).stream()
                                         .limit(MAX_VALUES).toList() : null)).toList())).toList(),
                 options.aggregates(),
                 options.visuals().stream().map(v -> v.code()).toList());

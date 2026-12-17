@@ -9,6 +9,17 @@ A Maven multi-module build. The root `pom.xml` is the parent of both modules and
 | [`web/`](web) | Dashboard UI. Maven builds it with npm and packages `dist/` as a jar of static files | React 19, TypeScript, Vite, Mantine, React Query, Recharts |
 | [`api/`](api) | REST API: runs the widget queries stored in the database, per-user dashboards. Depends on `web`, so its jar serves the UI too | Spring Boot 4.2, Java 25, JPA, Liquibase, H2 |
 
+## Quick start (Windows)
+
+```bat
+run.bat          :: build the UI and the API, start on http://localhost:8080 and open the browser
+run.bat start    :: start the last build without building again
+run.bat dev      :: hot reload: API and UI dev server in two new windows (UI on http://localhost:5173)
+```
+
+`set PORT=9090` first to use another port, and `set NO_BROWSER=1` to not open the browser. The build skips the
+tests. From PowerShell, type `.\run.bat`.
+
 ## Develop (hot reload)
 
 Needs a JDK 25+ and Node 20+. Maven comes with the wrapper (`mvnw`, Windows: `mvnw.cmd`) in the root.
@@ -63,6 +74,9 @@ java -jar api/target/omega-insights-api-0.0.1-SNAPSHOT.jar
 | GET | `/api/widget-editor/widgets/{id}/changeset` | A Liquibase changeset that makes the widget the same in another environment |
 | GET | `/api/records/{view}/{id}` | One record in full: `customer` (profile, accounts, allocation, portfolios, top holdings), `account` (profile, portfolios, allocation, holdings) or `instrument` (profile, positions, exposure by customer segment) |
 | GET | `/api/session` | Who is signed in (name, role, access role, `canManageWidgets`); 401 when nobody is |
+| POST | `/api/chat` | Chat assistant: `{"message": "AUM by segment"}` returns `reply`, `answeredBy` (`assistant` or `matcher`) and, when the question matched, a `result` to show on the dashboard (any signed-in user) |
+| GET | `/api/chat/suggestions` | The questions the assistant suggests, in order (any signed-in user) |
+| PUT | `/api/chat/suggestions` | Replace them: `{"questions": ["AUM by segment", ...]}`, at most 20, each up to 200 characters, none twice (admins only, where widget admin is on; otherwise 403) |
 | POST | `/api/session` | Sign in: `{"userId": "u-alex"}`; 401 for an unknown user id |
 | DELETE | `/api/session` | Sign out |
 | GET | `/api/users/{id}/dashboard` | The signed-in user's widgets and grid layout (built from the role template the first time); 403 for anyone else's |
@@ -70,6 +84,52 @@ java -jar api/target/omega-insights-api-0.0.1-SNAPSHOT.jar
 | DELETE | `/api/users/{id}/dashboard` | Reset to the role template; returns the new dashboard (own dashboard only) |
 
 Every API call needs a signed-in user (otherwise 401), except signing in and `GET /api/settings`.
+
+## Chat assistant
+
+The dashboard has an assistant on the left (hide it with ×, bring it back with *Assistant* in the header). When a
+question matches the data, the answer is shown on the dashboard above the widgets:
+
+- If it reads like an existing widget ("customers by segment", "total AUM"), that widget is shown, with *Pin to
+  dashboard*.
+- Otherwise a result is built for it with the widget builder: a source, a count/total/average/smallest/largest, a
+  measure, a grouping ("by risk profile"), months ("per month", "trend"), a filter (a value such as "HNW" or
+  "Pension") and a visual (a number, bars, a donut for a breakdown, a trend line or a "top 5" table). Admins can
+  *Save as widget*.
+- If it matches nothing, the assistant says so and suggests questions.
+
+**Suggested questions.** The questions offered as buttons (at the start and under each answer) are stored in the
+`chat_suggestion` table, seeded by `common/data/chat-suggestion.sql`. Admins change them with the pencil in the
+assistant's header: add, edit, reorder and remove, then *Save*. As with widgets, that needs widget admin to be on
+(`omega.widgets.admin-enabled`), so in prod they are changed with a Liquibase changeset instead.
+
+**Who understands the question.** The built-in matcher (`chat/ChatMatcher.java`) needs nothing external. To use your
+own AI instead, set `omega.chat.assistant.url` (and optionally `omega.chat.assistant.api-key`, sent as
+`Authorization: Bearer <key>`, best set through the `OMEGA_CHAT_ASSISTANT_API_KEY` environment variable; and
+`omega.chat.assistant.timeout`, default 20s). Each question is then POSTed there first as JSON:
+
+```json
+{ "question": "...", "instructions": "...",
+  "widgets":   [{ "id": "total-aum", "title": "Total AUM", "description": "...", "entity": "Portfolio", "visual": "kpi" }],
+  "sources":   [{ "code": "customers", "label": "Customers",
+                  "fields": [{ "name": "segment", "label": "Segment", "role": "dimension", "values": ["HNW", "Retail"] }] }],
+  "aggregates": [{ "code": "count", "label": "Number of records", "needsField": false, "additive": true }],
+  "visuals":   ["kpi", "bar", "hbar", "donut", "line", "table"] }
+```
+
+It answers with any of these fields (unknown ones are ignored):
+
+```json
+{ "reply": "text for the chat", "widgetId": "an existing widget id", "title": "a title for a built result",
+  "spec": { "source": "customers", "visual": "bar", "aggregate": "avg", "measureField": "aum",
+            "groupField": "risk_profile", "filterField": "segment", "filterValue": "HNW" } }
+```
+
+`spec` is the widget builder's `WidgetSpec`. The builder checks it and writes the SQL, so the AI never sends SQL. If
+the endpoint fails, times out, or sends a widget or spec that doesn't check out, the built-in matcher answers
+instead. A reply with only `reply` is shown as text, without a result. The request carries the values of dimension
+fields (segments, countries, relationship managers, ...), up to 50 per field. It carries no records and no user
+details. If your AI speaks another format, put a small adapter in front of it.
 
 ## Database
 

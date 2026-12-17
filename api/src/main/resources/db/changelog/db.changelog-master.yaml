@@ -40,6 +40,7 @@ databaseChangeLog:
   - include: { file: common/schema/22-widget-builder-spec.sql, relativeToChangelogFile: true }
   - include: { file: common/schema/23-access-role.sql, relativeToChangelogFile: true }
   - include: { file: common/schema/24-app-user.sql, relativeToChangelogFile: true }
+  - include: { file: common/schema/25-chat-suggestion.sql, relativeToChangelogFile: true }
 
   # ---------- reference data and settings ----------
   - include: { file: common/data/value-format.sql, relativeToChangelogFile: true }
@@ -84,3 +85,4 @@ databaseChangeLog:
   - include: { file: common/data/widget-builder-holding-sector.sql, relativeToChangelogFile: true }
   - include: { file: common/data/widget-visual-treemap.sql, relativeToChangelogFile: true }
   - include: { file: common/data/widget-visual-more.sql, relativeToChangelogFile: true }
+  - include: { file: common/data/chat-suggestion.sql, relativeToChangelogFile: true }

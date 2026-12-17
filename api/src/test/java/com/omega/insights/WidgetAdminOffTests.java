@@ -45,6 +45,14 @@ class WidgetAdminOffTests {
     }
 
     @Test
+    void changingTheChatSuggestionsIsForbidden() throws Exception {
+        mvc.perform(put("/api/chat/suggestions").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"questions\":[\"AUM by segment\"]}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/chat/suggestions")).andExpect(status().isOk());
+    }
+
+    @Test
     void theWidgetEditorIsForbidden() throws Exception {
         mvc.perform(get("/api/widget-editor/options")).andExpect(status().isForbidden());
         mvc.perform(get("/api/widget-editor/widgets/top-customers")).andExpect(status().isForbidden());

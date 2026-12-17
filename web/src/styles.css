@@ -445,3 +445,66 @@ body {
 .bullet-tick:first-child {
   transform: none;
 }
+
+/* ---------- chat assistant (left panel) ---------- */
+#app-chat-navbar {
+  background: #fff;
+  border-right: 1px solid var(--card-border);
+}
+.chat-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.chat-header {
+  padding: 12px 12px 10px 16px;
+  border-bottom: 1px solid var(--card-border);
+}
+.chat-messages {
+  flex: 1;
+  min-height: 0;
+}
+.chat-message {
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chat-message-user {
+  align-self: flex-end;
+  background: var(--brand-blue);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.chat-message-assistant {
+  align-self: flex-start;
+  background: var(--brand-sky);
+  color: var(--brand-navy);
+  border-bottom-left-radius: 4px;
+}
+.chat-message-error {
+  background: #ffe9e9;
+}
+.chat-form {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--card-border);
+}
+
+/* The chat's answer, above the widgets */
+.chat-result {
+  height: 340px;
+  margin-bottom: 16px;
+  border-color: var(--brand-sky-strong);
+  box-shadow: 0 4px 14px rgba(0, 0, 94, 0.08);
+}
+.chat-result[data-visual='kpi'] {
+  height: 180px;
+}
+.chat-result[data-visual='table'] {
+  height: 420px;
+}
+.chat-result[data-visual='table'] .widget-body {
+  padding: 0 0 4px;
+}

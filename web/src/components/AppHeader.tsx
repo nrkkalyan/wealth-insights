@@ -4,6 +4,7 @@ import {
   IconChartPie2,
   IconChevronDown,
   IconLogout2,
+  IconMessageChatbot,
   IconPlus,
   IconRestore,
   IconWand,
@@ -11,6 +12,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { SESSION_KEY, signOut } from '../api/sessionApi';
 import type { AppUser } from '../api/userApi';
+import { useChatStore } from '../state/chatStore';
 import { useDashboardStore } from '../state/dashboardStore';
 import { useUiStore } from '../state/uiStore';
 
@@ -29,6 +31,8 @@ export function AppHeader({ appName, user, admin }: Props) {
   const setCatalogOpen = useUiStore((s) => s.setCatalogOpen);
   const page = useUiStore((s) => s.page);
   const setPage = useUiStore((s) => s.setPage);
+  const chatOpen = useChatStore((s) => s.open);
+  const setChatOpen = useChatStore((s) => s.setOpen);
 
   return (
     <Group id="app-header-bar" h="100%" px="lg" justify="space-between" wrap="nowrap">
@@ -51,6 +55,16 @@ export function AppHeader({ appName, user, admin }: Props) {
           </Button>
         ) : (
           <>
+            {!chatOpen && (
+              <Button
+                variant="subtle"
+                color="white"
+                leftSection={<IconMessageChatbot size={16} />}
+                onClick={() => setChatOpen(true)}
+              >
+                Assistant
+              </Button>
+            )}
             {admin && (
               <Button
                 variant="subtle"

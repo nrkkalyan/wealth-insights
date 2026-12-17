@@ -13,9 +13,12 @@ import { DetailsPanel } from './components/DetailsPanel';
 import { MaximizedWidget } from './components/MaximizedWidget';
 import { RecordPanel } from './components/RecordPanel';
 import { WidgetBuilderPage } from './components/builder/WidgetBuilderPage';
+import { ChatPanel } from './components/chat/ChatPanel';
+import { ChatResultCard } from './components/chat/ChatResultCard';
 import { WidgetCatalog } from './components/WidgetCatalog';
 import { WidgetEditorPage } from './components/editor/WidgetEditorPage';
 import { LoginPage } from './components/login/LoginPage';
+import { useChatStore } from './state/chatStore';
 import { useDashboardStore } from './state/dashboardStore';
 import { useUiStore } from './state/uiStore';
 import { useWidgetAdmin } from './state/useWidgetAdmin';
@@ -51,10 +54,14 @@ function SignedInApp({ user, settings }: { user: AppUser; settings: AppSettings 
   const page = useUiStore((s) => s.page);
   const setPage = useUiStore((s) => s.setPage);
   const admin = useWidgetAdmin();
+  const chatOpen = useChatStore((s) => s.open);
+  const resetChat = useChatStore((s) => s.reset);
 
   useEffect(() => {
     setCurrentUser(user.id);
-  }, [user.id, setCurrentUser]);
+    // Another user's questions and answers are not theirs to see.
+    resetChat();
+  }, [user.id, setCurrentUser, resetChat]);
 
   // The builder and editor are for admins.
   useEffect(() => {
@@ -69,11 +76,20 @@ function SignedInApp({ user, settings }: { user: AppUser; settings: AppSettings 
   if (startupError) return <StartupError message={startupError.message} />;
   if (currentUserId !== user.id || !catalog.data || !entities.data) return <StartupLoading />;
 
+  // The assistant sits on the left of the dashboard (not of the builder or editor pages).
+  const chatShown = chatOpen && page === 'dashboard';
+
   return (
-    <AppShell id="app-shell" header={{ height: 64 }} padding="lg">
+    <AppShell
+      id="app-shell"
+      header={{ height: 64 }}
+      navbar={{ width: 360, breakpoint: 'sm', collapsed: { desktop: !chatShown, mobile: !chatShown } }}
+      padding="lg"
+    >
       <AppShell.Header id="app-header">
         <AppHeader appName={settings['app.name']} user={user} admin={admin} />
       </AppShell.Header>
+      <AppShell.Navbar id="app-chat-navbar">{chatShown && <ChatPanel />}</AppShell.Navbar>
       <AppShell.Main id="app-main" className="main">
         {admin && page === 'builder' ? (
           <WidgetBuilderPage />
@@ -98,6 +114,7 @@ function SignedInApp({ user, settings }: { user: AppUser; settings: AppSettings 
                 Your last change was not saved: {saveError}
               </Alert>
             )}
+            <ChatResultCard />
             {loadError ? (
               <Alert id="app-load-error" color="red" variant="light" icon={<IconAlertTriangle size={16} />}>
                 Could not load {user.name}'s dashboard: {loadError}

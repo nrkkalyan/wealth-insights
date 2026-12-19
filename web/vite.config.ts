@@ -9,8 +9,8 @@ const vendor = (pattern: string) => new RegExp(`[\\\\/]node_modules[\\\\/](${pat
 export default defineConfig({
   plugins: [react()],
   server: {
-    // The Spring Boot API (../api) runs on 8080 in development.
-    proxy: { '/api': 'http://localhost:8080' },
+    // The Spring Boot API (../api) runs on 8080 in development; the end-to-end tests start one elsewhere (API_URL).
+    proxy: { '/api': process.env.API_URL ?? 'http://localhost:8080' },
   },
   build: {
     // The charts chunk (Recharts and d3) is about 506 kB minified, 141 kB gzipped; every other chunk is far below.

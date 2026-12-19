@@ -1,6 +1,6 @@
 import { Alert, AppShell, Button, Center, Group, Loader, Text, Title } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, type ReactNode } from 'react';
 import { setOnUnauthorized } from './api/client';
 import { SESSION_KEY, useSession } from './api/sessionApi';
@@ -35,6 +35,14 @@ export default function App() {
     setOnUnauthorized(() => queryClient.setQueryData(SESSION_KEY, null));
     return () => setOnUnauthorized(null);
   }, [queryClient]);
+
+  // Once nobody is signed in (signed out, or the session ended), forget what the last user loaded. This runs after
+  // the dashboard has unmounted: removed while its queries were still shown, they would be asked for again, and
+  // answered 401.
+  const signedOut = session.data === null;
+  useEffect(() => {
+    if (signedOut) forgetSignedInData(queryClient);
+  }, [signedOut, queryClient]);
 
   const startupError = settings.error ?? session.error;
   if (startupError) return <StartupError message={startupError.message} />;
@@ -140,6 +148,11 @@ function SignedInApp({ user, settings }: { user: AppUser; settings: AppSettings 
       <RecordPanel />
     </AppShell>
   );
+}
+
+/** Drops every cached answer except the settings and who is signed in, which do not depend on the user. */
+function forgetSignedInData(queryClient: QueryClient) {
+  queryClient.removeQueries({ predicate: (q) => !['settings', 'session'].includes(String(q.queryKey[0])) });
 }
 
 function StartupError({ message }: { message: string }): ReactNode {

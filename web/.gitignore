@@ -25,3 +25,8 @@ dist-ssr
 
 # Maven
 target/
+
+# Test output (npm run e2e)
+/test-results/
+/playwright-report/
+/blob-report/

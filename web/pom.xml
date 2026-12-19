@@ -16,7 +16,26 @@
 	<properties>
 		<!-- -Dweb.skip=true skips the npm build (the jar is then empty). -->
 		<web.skip>false</web.skip>
+		<!-- The unit tests (npm test) run after the build; -DskipTests skips them, as it skips the API tests. -->
+		<skipTests>false</skipTests>
+		<web.test.skip>${skipTests}</web.test.skip>
 	</properties>
+
+	<profiles>
+		<!-- No npm build, so nothing to test either. -->
+		<profile>
+			<id>web-skip</id>
+			<activation>
+				<property>
+					<name>web.skip</name>
+					<value>true</value>
+				</property>
+			</activation>
+			<properties>
+				<web.test.skip>true</web.test.skip>
+			</properties>
+		</profile>
+	</profiles>
 
 	<build>
 		<plugins>
@@ -60,6 +79,19 @@
 						</goals>
 						<configuration>
 							<arguments>run build</arguments>
+						</configuration>
+					</execution>
+					<!-- Unit tests (Vitest, about a second, no server). The end-to-end tests run in the api module's
+					     e2e profile (mvn verify -Pe2e), against the packaged jar. -->
+					<execution>
+						<id>npm-test</id>
+						<phase>prepare-package</phase>
+						<goals>
+							<goal>npm</goal>
+						</goals>
+						<configuration>
+							<skip>${web.test.skip}</skip>
+							<arguments>test</arguments>
 						</configuration>
 					</execution>
 				</executions>

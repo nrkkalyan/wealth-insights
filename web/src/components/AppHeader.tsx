@@ -128,10 +128,8 @@ export function AppHeader({ appName, user, admin }: Props) {
                 // Save what is pending while still signed in; then sign out and forget what this user loaded.
                 await saveNow();
                 await signOut().catch(() => undefined);
+                // What this user loaded is forgotten by App once the login page shows (see forgetSignedInData).
                 queryClient.setQueryData(SESSION_KEY, null);
-                queryClient.removeQueries({
-                  predicate: (q) => !['settings', 'session'].includes(String(q.queryKey[0])),
-                });
                 clearDashboard();
                 setPage('dashboard');
               }}

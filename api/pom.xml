@@ -84,4 +84,71 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<!-- mvn verify -Pe2e: after packaging, runs the end-to-end tests (web/e2e, Playwright in Chromium) against this
+		     jar, which serves the UI and the API together, started on its own port with a fresh in-memory database and
+		     the mock data. Takes about 2 minutes; the first run downloads Chromium. -DskipTests skips them. -->
+		<profile>
+			<id>e2e</id>
+			<properties>
+				<skipTests>false</skipTests>
+				<web.dir>${project.basedir}/../web</web.dir>
+			</properties>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>com.github.eirslett</groupId>
+						<artifactId>frontend-maven-plugin</artifactId>
+						<version>${frontend-maven-plugin.version}</version>
+						<configuration>
+							<!-- The Node the web module installed, and its node_modules. -->
+							<installDirectory>${web.dir}/target</installDirectory>
+							<workingDirectory>${web.dir}</workingDirectory>
+							<skip>${skipTests}</skip>
+						</configuration>
+						<executions>
+							<execution>
+								<id>e2e-node</id>
+								<phase>integration-test</phase>
+								<goals>
+									<goal>install-node-and-npm</goal>
+								</goals>
+								<configuration>
+									<nodeVersion>${node.version}</nodeVersion>
+									<nodeDownloadRoot>${node.download.root}</nodeDownloadRoot>
+								</configuration>
+							</execution>
+							<execution>
+								<id>e2e-browser</id>
+								<phase>integration-test</phase>
+								<goals>
+									<goal>npx</goal>
+								</goals>
+								<configuration>
+									<arguments>playwright install chromium</arguments>
+								</configuration>
+							</execution>
+							<execution>
+								<id>e2e-tests</id>
+								<phase>integration-test</phase>
+								<goals>
+									<goal>npm</goal>
+								</goals>
+								<configuration>
+									<arguments>run e2e</arguments>
+									<environmentVariables>
+										<!-- playwright.config.ts starts this jar instead of the dev servers. -->
+										<E2E_API_JAR>${project.build.directory}/${project.build.finalName}.jar</E2E_API_JAR>
+										<E2E_JAVA>${java.home}/bin/java</E2E_JAVA>
+										<CI>true</CI>
+									</environmentVariables>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+
 </project>

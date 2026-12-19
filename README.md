@@ -154,7 +154,7 @@ Everything the page shows comes from the database: the schema and all seed data 
 
 | Folder | Contents | Runs in |
 |---|---|---|
-| `common/schema/` | One file per table, numbered in creation order (`08-customer.sql`, `11-holding.sql`, ...): the table with its indexes, child tables and views. The views that total up holdings over several tables (`v_customer_row`, `v_account_row`, `v_portfolio_row`, `v_instrument_row`, `v_customer_sector_row`, `v_concentrated_portfolio`) are in `14-investment-views.sql`, after the tables they read | every environment |
+| `common/schema/` | One file per table, numbered in creation order (`08-customer.sql`, `11-holding.sql`, ...): the table with its indexes, child tables and views. The views that total up holdings over several tables (`oi_v_customer_row`, `oi_v_account_row`, `oi_v_portfolio_row`, `oi_v_instrument_row`, `oi_v_customer_sector_row`, `oi_v_concentrated_portfolio`) are in `14-investment-views.sql`, after the tables they read | every environment |
 | `common/data/` | What production needs: reference data (`segment.sql`, `risk-profile.sql`, ...), settings, the widget catalog, builder options, record views, access roles | every environment |
 | `mock/` | Demo data only (inserts, no tables), each file named `*-mock-data.sql`: instruments, customers, accounts, portfolios, holdings, monthly AUM, the demo users and their default widgets | only with the `mock` context |
 
@@ -193,7 +193,7 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   and its data endpoints answer 404. Where `omega.widgets.admin-enabled=true` (the default, for dev and test) the
   "Add widget" panel shows admins an On/Off switch on every widget. The `prod` profile
   (`--spring.profiles.active=prod`, see `application-prod.properties`) turns that off, and the H2 console with it;
-  there a widget is released with a changeset, e.g. `UPDATE widget SET enabled = TRUE WHERE widget_id = '...';`.
+  there a widget is released with a changeset, e.g. `UPDATE ui_widget SET enabled = TRUE WHERE widget_id = '...';`.
   A new widget can be added with `enabled = FALSE`, tested in a test environment by switching it on there, then
   released to prod with that changeset.
 - **Custom widgets (widget builder).** For admins, where widget admin is on, the header has a *Widget builder* button. It opens
@@ -245,10 +245,10 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   *The values add up to a whole* sets `widget.additive` (off for *Customers by sector*: a customer counts in every
   sector they hold).
 - **Customers by sector.** Sector belongs to instruments, so a customer is in every sector they hold. The view
-  `v_customer_sector_row` has one row per customer and sector held: holdings, exposure (market value) and that
+  `oi_v_customer_sector_row` has one row per customer and sector held: holdings, exposure (market value) and that
   sector's share of the customer's holdings. The *Customers by sector* widget (Customer group) counts the customers
   holding each sector; a click on a bar lists them, and a click on a row opens the customer.
-  Holdings carry their instrument's sector too (`v_holding_row.sector`), so in the widget builder the *Holdings*
+  Holdings carry their instrument's sector too (`oi_v_holding_row.sector`), so in the widget builder the *Holdings*
   source offers *Sector* to group by, filter on or show as a column.
 - **Customer, account and instrument views.** Customer names, account ids and instruments in any table (widgets, details, maximized
   views, builder tables) are links that open that customer or account in full, on top of what you were looking at;

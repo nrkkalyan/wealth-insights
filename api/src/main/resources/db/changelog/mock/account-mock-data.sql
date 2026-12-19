@@ -2,7 +2,7 @@
 
 --changeset omega-insights:data-account logicalFilePath:db/changelog/data/account.sql
 --comment: Customer accounts
-INSERT INTO account (account_id, customer_id, account_type, currency, status, opened_date) VALUES
+INSERT INTO oi_account (account_id, customer_id, account_type, currency, status, opened_date) VALUES
     ('ACC-00001', 'CUS-0001', 'Pension', 'USD', 'Closed', DATE '2021-06-12'),
     ('ACC-00002', 'CUS-0001', 'Individual', 'EUR', 'Active', DATE '2024-12-17'),
     ('ACC-00003', 'CUS-0001', 'Pension', 'SEK', 'Active', DATE '2022-11-24'),
@@ -112,4 +112,4 @@ INSERT INTO account (account_id, customer_id, account_type, currency, status, op
     ('ACC-00107', 'CUS-0060', 'Individual', 'USD', 'Active', DATE '2026-09-22'),
     ('ACC-00108', 'CUS-0060', 'Joint', 'USD', 'Active', DATE '2023-04-17');
 
---rollback DELETE FROM account;
+--rollback DELETE FROM oi_account;

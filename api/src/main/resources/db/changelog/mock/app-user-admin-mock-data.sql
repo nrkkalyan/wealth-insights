@@ -13,6 +13,6 @@ INSERT INTO app_user_default_widget (user_id, position, widget_id) VALUES
     ('u-admin', 4, 'aum-trend'),
     ('u-admin', 5, 'top-customers');
 
---rollback DELETE FROM dashboard_widget WHERE user_id = 'u-admin';
+--rollback DELETE FROM app_dashboard_widget WHERE user_id = 'u-admin';
 --rollback DELETE FROM app_user_default_widget WHERE user_id = 'u-admin';
 --rollback DELETE FROM app_user WHERE id = 'u-admin';

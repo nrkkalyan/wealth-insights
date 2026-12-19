@@ -31,7 +31,7 @@ class BuilderRepository {
         return jdbc.query("""
                 SELECT code, label, record_noun, entity_code, view_name, detail_title, detail_column_set, detail_order,
                        row_link_view, row_link_key, synonyms
-                FROM widget_source ORDER BY sort_order
+                FROM ui_widget_source ORDER BY sort_order
                 """, (rs, n) -> new SourceRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
                 rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9),
                 rs.getString(10), rs.getString(11)));
@@ -44,20 +44,20 @@ class BuilderRepository {
     List<BuilderOptions.Field> fields(String sourceCode) {
         return jdbc.query("""
                 SELECT column_name, label, field_role, value_format, link_view, link_key, synonyms
-                FROM widget_source_field WHERE source_code = ? ORDER BY sort_order
+                FROM ui_widget_source_field WHERE source_code = ? ORDER BY sort_order
                 """, (rs, n) -> new BuilderOptions.Field(rs.getString(1), rs.getString(2), rs.getString(3),
                 rs.getString(4), rs.getString(5), rs.getString(6), BuilderOptions.synonyms(rs.getString(7))),
                 sourceCode);
     }
 
     List<AggregateRow> aggregates() {
-        return jdbc.query("SELECT code, label, sql_function, needs_field FROM widget_aggregate ORDER BY sort_order",
+        return jdbc.query("SELECT code, label, sql_function, needs_field FROM ui_widget_aggregate ORDER BY sort_order",
                 (rs, n) -> new AggregateRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getBoolean(4)));
     }
 
     List<VisualRow> visuals() {
         return jdbc.query("""
-                SELECT code, label, data_kind, default_w, default_h, min_w, min_h FROM widget_visual ORDER BY sort_order
+                SELECT code, label, data_kind, default_w, default_h, min_w, min_h FROM ui_widget_visual ORDER BY sort_order
                 """, (rs, n) -> new VisualRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4),
                 rs.getInt(5), rs.getInt(6), rs.getInt(7)));
     }
@@ -80,15 +80,15 @@ class BuilderRepository {
     }
 
     boolean widgetExists(String widgetId) {
-        return jdbc.queryForObject("SELECT COUNT(*) FROM widget WHERE widget_id = ?", Integer.class, widgetId) > 0;
+        return jdbc.queryForObject("SELECT COUNT(*) FROM ui_widget WHERE widget_id = ?", Integer.class, widgetId) > 0;
     }
 
     void insert(String id, CustomWidget w, BuiltWidget b) {
         String columnSet = writeColumnSet(id, w.title(), b);
         Integer sortOrder = jdbc.queryForObject(
-                "SELECT COALESCE(MAX(sort_order), 0) + 10 FROM widget WHERE entity_code = ?", Integer.class, b.entity());
+                "SELECT COALESCE(MAX(sort_order), 0) + 10 FROM ui_widget WHERE entity_code = ?", Integer.class, b.entity());
         jdbc.update("""
-                INSERT INTO widget (widget_id, entity_code, sort_order, title, description, visual, value_format,
+                INSERT INTO ui_widget (widget_id, entity_code, sort_order, title, description, visual, value_format,
                                     default_w, default_h, min_w, min_h, data_query, table_column_set,
                                     detail_title, detail_column_set, detail_query, enabled)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -96,7 +96,7 @@ class BuilderRepository {
                 b.defaultW(), b.defaultH(), b.minW(), b.minH(), b.dataQuery(), columnSet,
                 b.detailTitle(), b.detailColumnSet(), b.detailQuery(), w.enabled());
         jdbc.update("""
-                INSERT INTO widget_builder_spec (widget_id, source_code, aggregate_code, measure_field, group_field,
+                INSERT INTO ui_widget_builder_spec (widget_id, source_code, aggregate_code, measure_field, group_field,
                                                  date_field, filter_field, filter_value, table_columns, sort_field,
                                                  sort_desc, row_limit)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -105,22 +105,22 @@ class BuilderRepository {
 
     /** Rewrites a custom widget; it keeps its id, catalog position and its place on dashboards. */
     void update(String id, CustomWidget w, BuiltWidget b) {
-        jdbc.update("UPDATE widget SET table_column_set = NULL WHERE widget_id = ?", id);
+        jdbc.update("UPDATE ui_widget SET table_column_set = NULL WHERE widget_id = ?", id);
         deleteColumnSet(id);
         String columnSet = writeColumnSet(id, w.title(), b);
         jdbc.update("""
-                UPDATE widget SET entity_code = ?, title = ?, description = ?, visual = ?, value_format = ?,
+                UPDATE ui_widget SET entity_code = ?, title = ?, description = ?, visual = ?, value_format = ?,
                                   min_w = ?, min_h = ?, data_query = ?, table_column_set = ?, detail_title = ?,
                                   detail_column_set = ?, detail_query = ?, enabled = ?
                 WHERE widget_id = ?
                 """, b.entity(), w.title(), w.description(), b.visual(), b.valueFormat(), b.minW(), b.minH(),
                 b.dataQuery(), columnSet, b.detailTitle(), b.detailColumnSet(), b.detailQuery(), w.enabled(), id);
         // Grow dashboard tiles that are now below the visual's minimum size.
-        jdbc.update("UPDATE dashboard_widget SET w = GREATEST(w, ?), h = GREATEST(h, ?) WHERE widget_id = ?",
+        jdbc.update("UPDATE app_dashboard_widget SET w = GREATEST(w, ?), h = GREATEST(h, ?) WHERE widget_id = ?",
                 b.minW(), b.minH(), id);
-        jdbc.update("DELETE FROM widget_builder_spec WHERE widget_id = ?", id);
+        jdbc.update("DELETE FROM ui_widget_builder_spec WHERE widget_id = ?", id);
         jdbc.update("""
-                INSERT INTO widget_builder_spec (widget_id, source_code, aggregate_code, measure_field, group_field,
+                INSERT INTO ui_widget_builder_spec (widget_id, source_code, aggregate_code, measure_field, group_field,
                                                  date_field, filter_field, filter_value, table_columns, sort_field,
                                                  sort_desc, row_limit)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -129,11 +129,11 @@ class BuilderRepository {
 
     /** Deletes a custom widget, taking it off every dashboard and default list. */
     void delete(String id) {
-        jdbc.update("DELETE FROM dashboard_widget WHERE widget_id = ?", id);
+        jdbc.update("DELETE FROM app_dashboard_widget WHERE widget_id = ?", id);
         jdbc.update("DELETE FROM app_user_default_widget WHERE widget_id = ?", id);
-        jdbc.update("DELETE FROM widget_status_band WHERE widget_id = ?", id);
-        jdbc.update("DELETE FROM widget_builder_spec WHERE widget_id = ?", id);
-        jdbc.update("DELETE FROM widget WHERE widget_id = ?", id);
+        jdbc.update("DELETE FROM ui_widget_status_band WHERE widget_id = ?", id);
+        jdbc.update("DELETE FROM ui_widget_builder_spec WHERE widget_id = ?", id);
+        jdbc.update("DELETE FROM ui_widget WHERE widget_id = ?", id);
         deleteColumnSet(id);
     }
 
@@ -141,13 +141,13 @@ class BuilderRepository {
     private String writeColumnSet(String id, String title, BuiltWidget b) {
         if (b.tableColumns().isEmpty()) return null;
         jdbc.update("""
-                INSERT INTO column_set (column_set_id, description, row_link_view, row_link_key) VALUES (?, ?, ?, ?)
+                INSERT INTO ui_column_set (column_set_id, description, row_link_view, row_link_key) VALUES (?, ?, ?, ?)
                 """, id, "Custom widget: " + title, b.rowLink() == null ? null : b.rowLink().view(),
                 b.rowLink() == null ? null : b.rowLink().key());
         int position = 1;
         for (ColumnSpec c : b.tableColumns()) {
             jdbc.update("""
-                    INSERT INTO column_set_column (column_set_id, position, column_key, header, value_format,
+                    INSERT INTO ui_column_set_column (column_set_id, position, column_key, header, value_format,
                                                    link_view, link_key)
                     VALUES (?, ?, ?, ?, ?, ?, ?)
                     """, id, position++, c.key(), c.header(), c.format(),
@@ -157,8 +157,8 @@ class BuilderRepository {
     }
 
     private void deleteColumnSet(String id) {
-        jdbc.update("DELETE FROM column_set_column WHERE column_set_id = ?", id);
-        jdbc.update("DELETE FROM column_set WHERE column_set_id = ?", id);
+        jdbc.update("DELETE FROM ui_column_set_column WHERE column_set_id = ?", id);
+        jdbc.update("DELETE FROM ui_column_set WHERE column_set_id = ?", id);
     }
 
     private static Object[] specArgs(String id, WidgetSpec s) {
@@ -172,7 +172,7 @@ class BuilderRepository {
             SELECT w.widget_id, w.title, w.description, w.enabled, w.visual, s.source_code, s.aggregate_code,
                    s.measure_field, s.group_field, s.date_field, s.filter_field, s.filter_value, s.table_columns,
                    s.sort_field, s.sort_desc, s.row_limit
-            FROM widget w JOIN widget_builder_spec s ON s.widget_id = w.widget_id
+            FROM ui_widget w JOIN ui_widget_builder_spec s ON s.widget_id = w.widget_id
             """;
 
     private static CustomWidget customWidget(java.sql.ResultSet rs) throws java.sql.SQLException {

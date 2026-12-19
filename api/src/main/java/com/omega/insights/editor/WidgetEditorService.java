@@ -78,11 +78,11 @@ public class WidgetEditorService {
         return new EditorOptions(
                 catalog.entities(),
                 catalog.visuals(),
-                jdbc.query("SELECT code, entity_code FROM record_view ORDER BY code",
+                jdbc.query("SELECT code, entity_code FROM ui_record_view ORDER BY code",
                         (rs, n) -> new EditorOptions.RecordView(rs.getString(1), rs.getString(2))),
-                jdbc.query("SELECT code, label, part_of_whole FROM value_format ORDER BY sort_order",
+                jdbc.query("SELECT code, label, part_of_whole FROM ui_value_format ORDER BY sort_order",
                         (rs, n) -> new EditorOptions.Format(rs.getString(1), rs.getString(2), rs.getBoolean(3))),
-                choices("kpi_status"));
+                choices("ui_kpi_status"));
     }
 
     /** The rows of a code list (value_format, kpi_status), in display order. */
@@ -186,7 +186,7 @@ public class WidgetEditorService {
                     e.detailRowLink());
             WidgetSize s = e.size();
             jdbc.update("""
-                    UPDATE widget SET title = ?, description = ?, entity_code = ?, visual = ?, value_format = ?,
+                    UPDATE ui_widget SET title = ?, description = ?, entity_code = ?, visual = ?, value_format = ?,
                            default_w = ?, default_h = ?, min_w = ?, min_h = ?, data_query = ?, table_column_set = ?,
                            detail_title = ?, detail_column_set = ?, detail_query = ?, additive = ?
                     WHERE widget_id = ?
@@ -197,18 +197,18 @@ public class WidgetEditorService {
             String ownTable = ownSetId(id, "table");
             if (ownTable.equals(current.tableColumnSet()) && !ownTable.equals(tableSet)) deleteSet(ownTable);
 
-            jdbc.update("DELETE FROM widget_status_band WHERE widget_id = ?", id);
+            jdbc.update("DELETE FROM ui_widget_status_band WHERE widget_id = ?", id);
             if ("kpi".equals(dataKind)) {
                 for (int i = 0; i < e.statusBands().size(); i++) {
                     StatusBand b = e.statusBands().get(i);
                     jdbc.update("""
-                            INSERT INTO widget_status_band (widget_id, band_order, from_value, status, label)
+                            INSERT INTO ui_widget_status_band (widget_id, band_order, from_value, status, label)
                             VALUES (?, ?, ?, ?, ?)
                             """, id, i + 1, b.fromValue(), b.status(), b.label());
                 }
             }
             // Dashboards keep their layout, but no widget may be smaller than its new minimum.
-            jdbc.update("UPDATE dashboard_widget SET w = GREATEST(w, ?), h = GREATEST(h, ?) WHERE widget_id = ?",
+            jdbc.update("UPDATE app_dashboard_widget SET w = GREATEST(w, ?), h = GREATEST(h, ?) WHERE widget_id = ?",
                     s.minW(), s.minH(), id);
         });
         return read(id);
@@ -222,22 +222,22 @@ public class WidgetEditorService {
             return currentId;
         }
         String own = ownSetId(widgetId, part);
-        Integer exists = jdbc.queryForObject("SELECT COUNT(*) FROM column_set WHERE column_set_id = ?",
+        Integer exists = jdbc.queryForObject("SELECT COUNT(*) FROM ui_column_set WHERE column_set_id = ?",
                 Integer.class, own);
         if (exists != null && exists > 0) {
-            jdbc.update("UPDATE column_set SET row_link_view = ?, row_link_key = ? WHERE column_set_id = ?",
+            jdbc.update("UPDATE ui_column_set SET row_link_view = ?, row_link_key = ? WHERE column_set_id = ?",
                     linkView(rowLink), linkKey(rowLink), own);
-            jdbc.update("DELETE FROM column_set_column WHERE column_set_id = ?", own);
+            jdbc.update("DELETE FROM ui_column_set_column WHERE column_set_id = ?", own);
         } else {
             jdbc.update("""
-                    INSERT INTO column_set (column_set_id, description, row_link_view, row_link_key)
+                    INSERT INTO ui_column_set (column_set_id, description, row_link_view, row_link_key)
                     VALUES (?, ?, ?, ?)
                     """, own, setDescription(widgetId, part), linkView(rowLink), linkKey(rowLink));
         }
         for (int i = 0; i < columns.size(); i++) {
             ColumnSpec c = columns.get(i);
             jdbc.update("""
-                    INSERT INTO column_set_column (column_set_id, position, column_key, header, value_format,
+                    INSERT INTO ui_column_set_column (column_set_id, position, column_key, header, value_format,
                                                    link_view, link_key)
                     VALUES (?, ?, ?, ?, ?, ?, ?)
                     """, own, i + 1, c.key(), c.header(), c.format(), linkView(c.link()), linkKey(c.link()));
@@ -246,8 +246,8 @@ public class WidgetEditorService {
     }
 
     private void deleteSet(String setId) {
-        jdbc.update("DELETE FROM column_set_column WHERE column_set_id = ?", setId);
-        jdbc.update("DELETE FROM column_set WHERE column_set_id = ?", setId);
+        jdbc.update("DELETE FROM ui_column_set_column WHERE column_set_id = ?", setId);
+        jdbc.update("DELETE FROM ui_column_set WHERE column_set_id = ?", setId);
     }
 
     /** The id of a column set that belongs to one widget; column_set_id holds at most 40 characters. */
@@ -286,7 +286,7 @@ public class WidgetEditorService {
             }
         }
         WidgetSize s = e.size();
-        sql.append("UPDATE widget SET\n")
+        sql.append("UPDATE ui_widget SET\n")
                 .append("    title = ").append(literal(e.title()))
                 .append(", description = ").append(literal(e.description())).append(",\n")
                 .append("    entity_code = ").append(literal(e.entity()))
@@ -301,9 +301,9 @@ public class WidgetEditorService {
                 .append("    detail_query = ").append(literal(e.detailQuery()))
                 .append(", additive = ").append(Boolean.TRUE.equals(e.additive()) ? "TRUE" : "FALSE").append('\n')
                 .append("WHERE widget_id = ").append(literal(id)).append(";\n\n");
-        sql.append("DELETE FROM widget_status_band WHERE widget_id = ").append(literal(id)).append(";\n");
+        sql.append("DELETE FROM ui_widget_status_band WHERE widget_id = ").append(literal(id)).append(";\n");
         if ("kpi".equals(dataKind) && !e.statusBands().isEmpty()) {
-            sql.append("INSERT INTO widget_status_band (widget_id, band_order, from_value, status, label) VALUES\n");
+            sql.append("INSERT INTO ui_widget_status_band (widget_id, band_order, from_value, status, label) VALUES\n");
             List<String> rows = new ArrayList<>();
             for (int i = 0; i < e.statusBands().size(); i++) {
                 StatusBand b = e.statusBands().get(i);
@@ -314,7 +314,7 @@ public class WidgetEditorService {
             sql.append(String.join(",\n", rows)).append(";\n");
         }
         sql.append('\n');
-        sql.append("UPDATE dashboard_widget SET w = GREATEST(w, ").append(s.minW()).append("), h = GREATEST(h, ")
+        sql.append("UPDATE app_dashboard_widget SET w = GREATEST(w, ").append(s.minW()).append("), h = GREATEST(h, ")
                 .append(s.minH()).append(") WHERE widget_id = ").append(literal(id)).append(";\n\n");
         sql.append("-- To undo, export the widget as it should be and apply that as a new changeset.\n");
         sql.append("--rollback not required\n");
@@ -324,16 +324,16 @@ public class WidgetEditorService {
     private static void appendColumnSet(StringBuilder sql, String widgetId, String setId, String part,
                                         List<ColumnSpec> columns, ColumnSpec.Link rowLink) {
         String id = literal(setId);
-        sql.append("INSERT INTO column_set (column_set_id, description, row_link_view, row_link_key)\n")
+        sql.append("INSERT INTO ui_column_set (column_set_id, description, row_link_view, row_link_key)\n")
                 .append("SELECT ").append(id).append(", ").append(literal(setDescription(widgetId, part)))
-                .append(", NULL, NULL FROM widget WHERE widget_id = ").append(literal(widgetId))
-                .append("\n    AND NOT EXISTS (SELECT 1 FROM column_set WHERE column_set_id = ").append(id)
+                .append(", NULL, NULL FROM ui_widget WHERE widget_id = ").append(literal(widgetId))
+                .append("\n    AND NOT EXISTS (SELECT 1 FROM ui_column_set WHERE column_set_id = ").append(id)
                 .append(");\n");
-        sql.append("UPDATE column_set SET row_link_view = ").append(literal(linkView(rowLink)))
+        sql.append("UPDATE ui_column_set SET row_link_view = ").append(literal(linkView(rowLink)))
                 .append(", row_link_key = ").append(literal(linkKey(rowLink)))
                 .append(" WHERE column_set_id = ").append(id).append(";\n");
-        sql.append("DELETE FROM column_set_column WHERE column_set_id = ").append(id).append(";\n");
-        sql.append("INSERT INTO column_set_column (column_set_id, position, column_key, header, value_format, ")
+        sql.append("DELETE FROM ui_column_set_column WHERE column_set_id = ").append(id).append(";\n");
+        sql.append("INSERT INTO ui_column_set_column (column_set_id, position, column_key, header, value_format, ")
                 .append("link_view, link_key) VALUES\n");
         List<String> rows = new ArrayList<>();
         for (int i = 0; i < columns.size(); i++) {
@@ -350,7 +350,7 @@ public class WidgetEditorService {
     private void validate(WidgetEdit e, String dataKind) {
         if (dataKind == null) throw bad("Unknown visual: " + e.visual());
         if (!catalog.entities().contains(e.entity())) throw bad("Unknown record type: " + e.entity());
-        if (!"table".equals(dataKind) && !codes("value_format").contains(e.valueFormat())) {
+        if (!"table".equals(dataKind) && !codes("ui_value_format").contains(e.valueFormat())) {
             throw bad("Pick a number format");
         }
         WidgetSize s = e.size();
@@ -364,9 +364,9 @@ public class WidgetEditorService {
         }
         if ("kpi".equals(dataKind)) {
             for (StatusBand b : e.statusBands()) {
-                if (!codes("kpi_status").contains(b.status())) {
+                if (!codes("ui_kpi_status").contains(b.status())) {
                     throw bad("A status band needs a status: " + String.join(", ",
-                            choices("kpi_status").stream().map(EditorOptions.Choice::code).toList()));
+                            choices("ui_kpi_status").stream().map(EditorOptions.Choice::code).toList()));
                 }
                 if (b.label() == null || b.label().isBlank() || b.label().length() > 60) {
                     throw bad("Every status band needs a label of at most 60 characters");
@@ -415,7 +415,7 @@ public class WidgetEditorService {
     /** Why the columns do not fit the query's result, or null when they do. */
     private String columnsProblem(String what, List<ColumnSpec> columns, ColumnSpec.Link rowLink, List<String> keys) {
         if (columns.isEmpty()) return what + " needs at least one column";
-        List<String> views = jdbc.queryForList("SELECT code FROM record_view", String.class);
+        List<String> views = jdbc.queryForList("SELECT code FROM ui_record_view", String.class);
         List<String> seen = new ArrayList<>();
         for (ColumnSpec c : columns) {
             if (c.key() == null) return "Every column needs a key";
@@ -424,7 +424,7 @@ public class WidgetEditorService {
             if (!keys.contains(c.key())) return "The query returns no column " + c.key() + " (it returns "
                     + String.join(", ", keys) + ")";
             if (c.header() == null || c.header().length() > 100) return "Column " + c.key() + " needs a header";
-            if (c.format() != null && !codes("value_format").contains(c.format())) return "Unknown format " + c.format();
+            if (c.format() != null && !codes("ui_value_format").contains(c.format())) return "Unknown format " + c.format();
             String linkProblem = linkProblem("Column " + c.key() + "'s link", c.link(), views, keys);
             if (linkProblem != null) return linkProblem;
         }
@@ -469,7 +469,7 @@ public class WidgetEditorService {
 
     private String dataKind(String visual) {
         if (visual == null) return null;
-        return jdbc.query("SELECT data_kind FROM widget_visual WHERE code = ?", (rs, n) -> rs.getString(1), visual)
+        return jdbc.query("SELECT data_kind FROM ui_widget_visual WHERE code = ?", (rs, n) -> rs.getString(1), visual)
                 .stream().findFirst().orElse(null);
     }
 

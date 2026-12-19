@@ -102,7 +102,7 @@ class WidgetBuilderTests {
     @Test
     void rejectsAnythingNotOfferedByTheOptionTables() throws Exception {
         postJson("/api/widget-builder/preview", """
-                {"source":"customers","visual":"bar","aggregate":"count","groupField":"name; DROP TABLE widget"}""")
+                {"source":"customers","visual":"bar","aggregate":"count","groupField":"name; DROP TABLE ui_widget"}""")
                 .andExpect(status().isBadRequest());
         postJson("/api/widget-builder/preview", """
                 {"source":"customers","visual":"kpi","aggregate":"count","filterField":"segment",
@@ -151,7 +151,7 @@ class WidgetBuilderTests {
 
             mvc.perform(get("/api/widget-builder/widgets/{id}/changeset", id))
                     .andExpect(content().string(containsString("--changeset omega-insights:widget-" + id)))
-                    .andExpect(content().string(containsString("INSERT INTO column_set_column")));
+                    .andExpect(content().string(containsString("INSERT INTO ui_column_set_column")));
 
             mvc.perform(put("/api/widget-builder/widgets/{id}", "customer-count").contentType(MediaType.APPLICATION_JSON)
                             .content(body))
@@ -179,7 +179,7 @@ class WidgetBuilderTests {
                 if (!statement.isBlank()) jdbc.execute(statement.strip().replaceAll(";$", ""));
             }
             org.assertj.core.api.Assertions.assertThat(
-                    jdbc.queryForObject("SELECT enabled FROM widget WHERE widget_id = ?", Boolean.class, id)).isFalse();
+                    jdbc.queryForObject("SELECT enabled FROM ui_widget WHERE widget_id = ?", Boolean.class, id)).isFalse();
             mvc.perform(put("/api/widgets/{id}/enabled", id).contentType(MediaType.APPLICATION_JSON)
                             .content("{\"enabled\":true}"))
                     .andExpect(status().isOk());

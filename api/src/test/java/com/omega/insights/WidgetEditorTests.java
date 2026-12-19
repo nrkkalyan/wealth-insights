@@ -60,7 +60,7 @@ class WidgetEditorTests {
         mvc.perform(get("/api/widget-editor/widgets/top-customers"))
                 .andExpect(jsonPath("$.custom").value(false))
                 .andExpect(jsonPath("$.visual").value("table"))
-                .andExpect(jsonPath("$.dataQuery").value(containsString("v_customer_row")))
+                .andExpect(jsonPath("$.dataQuery").value(containsString("oi_v_customer_row")))
                 .andExpect(jsonPath("$.tableRowLink.view").value("customer"))
                 .andExpect(jsonPath("$.detailColumns[0].key").exists());
         mvc.perform(get("/api/widget-editor/widgets/unrealized-pnl"))
@@ -84,17 +84,17 @@ class WidgetEditorTests {
                 .andExpect(jsonPath("$.dataError").value(containsString("NO_SUCH_TABLE")))
                 .andExpect(jsonPath("$.detail.rows.length()").value(50));
 
-        w.put("dataQuery", "SELECT name, segment FROM customer");
+        w.put("dataQuery", "SELECT name, segment FROM oi_customer");
         send(post("/api/widget-editor/preview"), w)
                 .andExpect(jsonPath("$.dataError").value(containsString("a label and a number")));
 
-        w.put("dataQuery", "DELETE FROM widget");
+        w.put("dataQuery", "DELETE FROM ui_widget");
         send(post("/api/widget-editor/preview"), w)
                 .andExpect(jsonPath("$.dataError").value(containsString("must start with SELECT")));
-        w.put("dataQuery", "SELECT 1, 2; DELETE FROM widget");
+        w.put("dataQuery", "SELECT 1, 2; DELETE FROM ui_widget");
         send(post("/api/widget-editor/preview"), w)
                 .andExpect(jsonPath("$.dataError").value(containsString("single statement")));
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM widget", Integer.class)).isGreaterThan(10);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ui_widget", Integer.class)).isGreaterThan(10);
     }
 
     @Test
@@ -102,7 +102,7 @@ class WidgetEditorTests {
         String sharedBefore = columns("top-customers");
         ObjectNode w = widget("top-customers");
         w.put("title", "Top 5 customers");
-        w.put("dataQuery", "SELECT * FROM v_customer_row ORDER BY aum DESC, customer_id LIMIT 5");
+        w.put("dataQuery", "SELECT * FROM oi_v_customer_row ORDER BY aum DESC, customer_id LIMIT 5");
         ArrayNode cols = (ArrayNode) w.get("tableColumns");
         while (cols.size() > 2) cols.remove(cols.size() - 1);
         ((ObjectNode) w.get("size")).put("minW", 5);
@@ -117,17 +117,17 @@ class WidgetEditorTests {
                 .andExpect(jsonPath("$.tableColumns.length()").value(2))
                 .andExpect(jsonPath("$.tableRowLink.view").value("customer"));
 
-        assertThat(jdbc.queryForObject("SELECT table_column_set FROM widget WHERE widget_id = 'top-customers'",
+        assertThat(jdbc.queryForObject("SELECT table_column_set FROM ui_widget WHERE widget_id = 'top-customers'",
                 String.class)).isEqualTo("widget-top-customers-table");
         assertThat(columns("top-customers")).isEqualTo(sharedBefore);
         mvc.perform(get("/api/widgets/top-customers/data"))
                 .andExpect(jsonPath("$.columns.length()").value(2))
                 .andExpect(jsonPath("$.rows.length()").value(5));
         // No dashboard may show it narrower than its new minimum width.
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM dashboard_widget WHERE widget_id = 'top-customers'",
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM app_dashboard_widget WHERE widget_id = 'top-customers'",
                 Integer.class)).isPositive();
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM dashboard_widget WHERE widget_id = 'top-customers' AND w < 5", Integer.class))
+                "SELECT COUNT(*) FROM app_dashboard_widget WHERE widget_id = 'top-customers' AND w < 5", Integer.class))
                 .isZero();
 
         // The changeset brings the same state elsewhere; applied here, where that state already is, it changes nothing.
@@ -182,7 +182,7 @@ class WidgetEditorTests {
                 .andExpect(status().reason(containsString("good, warning, critical")));
         // The database refuses codes that are not in the lists, whatever writes them.
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
-                "UPDATE widget SET value_format = 'roman' WHERE widget_id = 'customer-count'"))
+                "UPDATE ui_widget SET value_format = 'roman' WHERE widget_id = 'customer-count'"))
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     }
 
@@ -205,7 +205,7 @@ class WidgetEditorTests {
     @Test
     void refusesWidgetsThatWouldNotWork() throws Exception {
         ObjectNode w = widget("customers-by-segment");
-        w.put("dataQuery", "SELECT name FROM customer");
+        w.put("dataQuery", "SELECT name FROM oi_customer");
         send(put("/api/widget-editor/widgets/customers-by-segment"), w)
                 .andExpect(status().isBadRequest())
                 .andExpect(status().reason(containsString("Widget query")));
@@ -224,7 +224,7 @@ class WidgetEditorTests {
         w.put("title", "");
         send(put("/api/widget-editor/widgets/customers-by-segment"), w).andExpect(status().isBadRequest());
 
-        assertThat(jdbc.queryForObject("SELECT title FROM widget WHERE widget_id = 'customers-by-segment'",
+        assertThat(jdbc.queryForObject("SELECT title FROM ui_widget WHERE widget_id = 'customers-by-segment'",
                 String.class)).isEqualTo("Customers by segment");
     }
 
@@ -249,7 +249,7 @@ class WidgetEditorTests {
 
     private String columns(String setId) {
         return String.join("|", jdbc.queryForList(
-                "SELECT column_key || ':' || header FROM column_set_column WHERE column_set_id = ? ORDER BY position",
+                "SELECT column_key || ':' || header FROM ui_column_set_column WHERE column_set_id = ? ORDER BY position",
                 String.class, setId));
     }
 }

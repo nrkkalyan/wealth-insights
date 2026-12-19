@@ -109,7 +109,7 @@ class ChatAssistantTests {
     void aSpecTheBuilderRefusesFallsBackToTheMatcher() throws Exception {
         REPLY.set("""
                 {"spec": {"source": "customers", "visual": "kpi", "aggregate": "count",
-                          "filterField": "segment", "filterValue": "x'; DROP TABLE customer; --"}}""");
+                          "filterField": "segment", "filterValue": "x'; DROP TABLE oi_customer; --"}}""");
         ask("how many HNW customers")
                 .andExpect(jsonPath("$.answeredBy").value("matcher"))
                 .andExpect(jsonPath("$.result.spec.filterValue").value("HNW"));

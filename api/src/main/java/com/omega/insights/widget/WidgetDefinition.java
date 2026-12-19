@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * A row of the widget table: its catalog metadata plus the SQL behind it.
  *
- * @param dataKind       kpi, category, series or table: the shape {@link #dataQuery} returns (from widget_visual)
+ * @param dataKind       kpi, category, series or table: the shape {@link #dataQuery} returns (from ui_widget_visual)
  * @param valueFormat    how kpi, category and series values are shown; null for tables
  * @param tableColumnSet columns of a table widget; null for other widgets
  * @param enabled        false hides the widget from the catalog and dashboards, and its data endpoints answer 404

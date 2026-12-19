@@ -3,7 +3,7 @@ package com.omega.insights.widget;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
- * A table column, from column_set_column. format is one of: currency, signedCurrency, number, percent, signedPercent,
+ * A table column, from ui_column_set_column. format is one of: currency, signedCurrency, number, percent, signedPercent,
  * text, date. link, when set, makes the cell open a record view (customer, account) with the row's link.key value.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)

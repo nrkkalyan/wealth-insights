@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 
 /** One widget placed on one of a user's screens, with its grid position. */
 @Entity
-@Table(name = "dashboard_widget", indexes = {@Index(columnList = "userId"), @Index(columnList = "screenId")})
+@Table(name = "app_dashboard_widget", indexes = {@Index(columnList = "userId"), @Index(columnList = "screenId")})
 public class DashboardWidget {
 
     @Id

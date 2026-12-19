@@ -2,7 +2,7 @@
 
 --changeset omega-insights:data-instrument logicalFilePath:db/changelog/data/instrument.sql
 --comment: Instrument master: securities, funds and cash the portfolios can hold (fictional issuers)
-INSERT INTO instrument (instrument_id, ticker, name, asset_class, sector, currency, price, day_change_pct) VALUES
+INSERT INTO oi_instrument (instrument_id, ticker, name, asset_class, sector, currency, price, day_change_pct) VALUES
     ('INS-001', 'NWT', 'Northwind Technologies', 'Equity', 'Technology', 'USD', 449.73, -0.72),
     ('INS-002', 'CTS', 'Contoso Systems', 'Equity', 'Technology', 'USD', 344.4, -2.03),
     ('INS-003', 'FBK', 'Fabrikam Semiconductors', 'Equity', 'Technology', 'USD', 426.52, 0.66),
@@ -35,4 +35,4 @@ INSERT INTO instrument (instrument_id, ticker, name, asset_class, sector, curren
     ('INS-030', 'INFR', 'Infrastructure Fund', 'Alternatives', 'Private Markets', 'SEK', 129.58, -0.18),
     ('INS-031', 'USDMM', 'USD Money Market', 'Cash', 'Cash', 'SEK', 1.0, 0.0);
 
---rollback DELETE FROM instrument;
+--rollback DELETE FROM oi_instrument;

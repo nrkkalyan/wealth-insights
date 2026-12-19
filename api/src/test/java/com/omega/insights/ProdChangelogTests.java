@@ -33,7 +33,7 @@ class ProdChangelogTests {
 
     @Test
     void loadsNoMockData() {
-        for (String table : new String[] {"instrument", "customer", "account", "portfolio", "holding", "aum_monthly",
+        for (String table : new String[] {"oi_instrument", "oi_customer", "oi_account", "oi_portfolio", "oi_holding", "oi_aum_monthly",
                 "app_user", "app_user_default_widget"}) {
             assertThat(count(table)).as(table).isZero();
         }
@@ -44,10 +44,10 @@ class ProdChangelogTests {
 
     @Test
     void loadsWhatProdNeeds() {
-        for (String table : new String[] {"segment", "risk_profile", "account_type", "account_status", "asset_class",
-                "strategy", "app_setting", "chat_suggestion", "widget_entity", "widget_visual", "widget", "column_set",
-                "widget_source",
-                "widget_source_field", "record_view", "access_role", "value_format", "kpi_status"}) {
+        for (String table : new String[] {"oi_segment", "oi_risk_profile", "oi_account_type", "oi_account_status", "oi_asset_class",
+                "oi_strategy", "app_setting", "ui_chat_suggestion", "ui_widget_entity", "ui_widget_visual", "ui_widget", "ui_column_set",
+                "ui_widget_source",
+                "ui_widget_source_field", "ui_record_view", "app_access_role", "ui_value_format", "ui_kpi_status"}) {
             assertThat(count(table)).as(table).isPositive();
         }
         // Changesets keep the path they were first applied under, wherever the file lives now.
@@ -64,7 +64,7 @@ class ProdChangelogTests {
                 INSERT INTO app_user (id, name, role, initials, access_role)
                 VALUES ('u-prod-check', 'Prod Check', 'Advisor', 'PC', 'business')""");
         try {
-            for (String id : jdbc.queryForList("SELECT widget_id FROM widget WHERE enabled", String.class)) {
+            for (String id : jdbc.queryForList("SELECT widget_id FROM ui_widget WHERE enabled", String.class)) {
                 mvc.perform(get("/api/widgets/" + id + "/data").with(signedInAs("u-prod-check")))
                         .andExpect(status().isOk());
             }

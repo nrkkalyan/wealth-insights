@@ -56,7 +56,7 @@ public class DashboardService {
     public UserDto profile(String userId) {
         return jdbc.query("""
                 SELECT u.id, u.name, u.role, u.initials, r.code, r.label, r.manage_widgets
-                FROM app_user u JOIN access_role r ON r.code = u.access_role
+                FROM app_user u JOIN app_access_role r ON r.code = u.access_role
                 WHERE u.id = ?
                 """, (rs, n) -> new UserDto(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
                 rs.getString(5), rs.getString(6), access.enabledHere() && rs.getBoolean(7)), userId)

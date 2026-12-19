@@ -47,13 +47,13 @@ public class ChatVocabularyService {
     public List<Source> list() {
         Map<String, List<Field>> fields = new LinkedHashMap<>();
         jdbc.query("""
-                SELECT source_code, column_name, label, field_role, synonyms FROM widget_source_field
+                SELECT source_code, column_name, label, field_role, synonyms FROM ui_widget_source_field
                 ORDER BY source_code, sort_order
                 """, rs -> {
             fields.computeIfAbsent(rs.getString(1), k -> new ArrayList<>()).add(new Field(rs.getString(2),
                     rs.getString(3), rs.getString(4), BuilderOptions.synonyms(rs.getString(5))));
         });
-        return jdbc.query("SELECT code, label, synonyms FROM widget_source ORDER BY sort_order",
+        return jdbc.query("SELECT code, label, synonyms FROM ui_widget_source ORDER BY sort_order",
                 (rs, n) -> new Source(rs.getString(1), rs.getString(2), BuilderOptions.synonyms(rs.getString(3)),
                         fields.getOrDefault(rs.getString(1), List.of())));
     }
@@ -67,14 +67,14 @@ public class ChatVocabularyService {
             Source source = current.get(c.code());
             if (source == null) throw bad("Unknown source: " + c.code());
             if (c.synonyms() != null) {
-                jdbc.update("UPDATE widget_source SET synonyms = ? WHERE code = ?",
+                jdbc.update("UPDATE ui_widget_source SET synonyms = ? WHERE code = ?",
                         stored(c.synonyms(), source.label()), source.code());
             }
             for (FieldChange f : c.fields() == null ? List.<FieldChange>of() : c.fields()) {
                 Field field = source.fields().stream().filter(x -> x.name().equals(f.name())).findFirst()
                         .orElseThrow(() -> bad("Unknown field of " + source.label() + ": " + f.name()));
                 if (f.synonyms() == null) continue;
-                jdbc.update("UPDATE widget_source_field SET synonyms = ? WHERE source_code = ? AND column_name = ?",
+                jdbc.update("UPDATE ui_widget_source_field SET synonyms = ? WHERE source_code = ? AND column_name = ?",
                         stored(f.synonyms(), source.label() + " · " + field.label()), source.code(), field.name());
             }
         }

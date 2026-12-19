@@ -41,7 +41,7 @@ public class RecordViewService {
     public RecordView get(String viewCode, String id) {
         ViewRow view = jdbc.query("""
                 SELECT code, entity_code, title_column, subtitle_column, header_query, header_column_set
-                FROM record_view WHERE code = ?
+                FROM ui_record_view WHERE code = ?
                 """, (rs, n) -> new ViewRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
                 rs.getString(5), rs.getString(6)), viewCode).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown record view: " + viewCode));
@@ -53,7 +53,7 @@ public class RecordViewService {
 
         List<RecordView.Section> sections = jdbc.query("""
                 SELECT s.title, s.visual, v.data_kind, s.value_format, s.column_set, s.section_query
-                FROM record_view_section s JOIN widget_visual v ON v.code = s.visual
+                FROM ui_record_view_section s JOIN ui_widget_visual v ON v.code = s.visual
                 WHERE s.view_code = ? ORDER BY s.position
                 """, (rs, n) -> new SectionRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
                 rs.getString(5), rs.getString(6)), viewCode).stream()

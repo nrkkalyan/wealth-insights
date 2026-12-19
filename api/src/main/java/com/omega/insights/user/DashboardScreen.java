@@ -8,7 +8,7 @@ import jakarta.persistence.Table;
 
 /** One of a user's screens: a named dashboard with its own widgets, shown as a tab in position order. */
 @Entity
-@Table(name = "dashboard_screen")
+@Table(name = "app_dashboard_screen")
 public class DashboardScreen {
 
     @Id

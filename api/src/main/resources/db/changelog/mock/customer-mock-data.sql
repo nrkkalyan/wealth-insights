@@ -2,7 +2,7 @@
 
 --changeset omega-insights:data-customer logicalFilePath:db/changelog/data/customer.sql
 --comment: Sample customers (fictional people)
-INSERT INTO customer (customer_id, name, segment, risk_profile, country, relationship_manager, onboarded_date) VALUES
+INSERT INTO oi_customer (customer_id, name, segment, risk_profile, country, relationship_manager, onboarded_date) VALUES
     ('CUS-0001', 'Dev Okafor', 'Affluent', 'Balanced', 'Switzerland', 'Alex Morgan', DATE '2023-01-05'),
     ('CUS-0002', 'Amara Petrov', 'HNW', 'Moderate', 'Germany', 'Alex Morgan', DATE '2021-03-14'),
     ('CUS-0003', 'Nils Dubois', 'Retail', 'Conservative', 'United Kingdom', 'Sam Patel', DATE '2023-05-15'),
@@ -64,4 +64,4 @@ INSERT INTO customer (customer_id, name, segment, risk_profile, country, relatio
     ('CUS-0059', U&'Rafael Bergstr\00f6m', 'UHNW', 'Conservative', 'Switzerland', 'Robin Berg', DATE '2019-08-10'),
     ('CUS-0060', 'Yara Varga', 'Retail', 'Growth', 'Netherlands', 'Jordan Lee', DATE '2022-12-31');
 
---rollback DELETE FROM customer;
+--rollback DELETE FROM oi_customer;

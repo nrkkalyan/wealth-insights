@@ -2,7 +2,7 @@
 
 --changeset omega-insights:data-holding logicalFilePath:db/changelog/data/holding.sql
 --comment: Positions in each portfolio; market values in the reporting currency
-INSERT INTO holding (holding_id, portfolio_id, instrument_id, quantity, avg_cost, market_value, unrealized_pnl) VALUES
+INSERT INTO oi_holding (holding_id, portfolio_id, instrument_id, quantity, avg_cost, market_value, unrealized_pnl) VALUES
     ('HLD-000001', 'PRT-00001', 'INS-031', 3051, 0.87, 3051, 397),
     ('HLD-000002', 'PRT-00001', 'INS-015', 15, 281.78, 3782, -445),
     ('HLD-000003', 'PRT-00001', 'INS-008', 17, 366.23, 6707, 481),
@@ -885,4 +885,4 @@ INSERT INTO holding (holding_id, portfolio_id, instrument_id, quantity, avg_cost
     ('HLD-000880', 'PRT-00168', 'INS-027', 42, 72.51, 3491, 446),
     ('HLD-000881', 'PRT-00168', 'INS-024', 39, 87.39, 3295, -113);
 
---rollback DELETE FROM holding;
+--rollback DELETE FROM oi_holding;

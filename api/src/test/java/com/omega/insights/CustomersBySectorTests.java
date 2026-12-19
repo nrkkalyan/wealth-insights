@@ -48,10 +48,10 @@ class CustomersBySectorTests {
         // Counted straight from the holdings, without the view.
         List<Map<String, Object>> expected = jdbc.queryForList("""
                 SELECT i.sector, COUNT(DISTINCT a.customer_id) AS customers
-                FROM holding h
-                JOIN portfolio p ON p.portfolio_id = h.portfolio_id
-                JOIN account a ON a.account_id = p.account_id
-                JOIN instrument i ON i.instrument_id = h.instrument_id
+                FROM oi_holding h
+                JOIN oi_portfolio p ON p.portfolio_id = h.portfolio_id
+                JOIN oi_account a ON a.account_id = p.account_id
+                JOIN oi_instrument i ON i.instrument_id = h.instrument_id
                 GROUP BY i.sector
                 """);
         assertThat(data.get("items").size()).isEqualTo(expected.size());
@@ -86,7 +86,7 @@ class CustomersBySectorTests {
     @Test
     void eachCustomersSharesAddUpToTheirWholeHoldings() {
         List<Double> totals = jdbc.queryForList(
-                "SELECT SUM(share) FROM v_customer_sector_row GROUP BY customer_id", Double.class);
+                "SELECT SUM(share) FROM oi_v_customer_sector_row GROUP BY customer_id", Double.class);
         assertThat(totals).isNotEmpty().allSatisfy(t -> assertThat(t).isBetween(99.5, 100.5));
     }
 

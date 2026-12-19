@@ -2,7 +2,7 @@
 
 --changeset omega-insights:data-column-set logicalFilePath:db/changelog/data/column-set.sql
 --comment: Column lists of the table widgets and the detail views
-INSERT INTO column_set (column_set_id, description) VALUES
+INSERT INTO ui_column_set (column_set_id, description) VALUES
     ('customer',        'Customer records'),
     ('account',         'Account records'),
     ('portfolio',       'Portfolio records'),
@@ -13,7 +13,7 @@ INSERT INTO column_set (column_set_id, description) VALUES
     ('top-holdings',    'Top holdings table'),
     ('price-movers',    'Price movers table');
 
-INSERT INTO column_set_column (column_set_id, position, column_key, header, value_format) VALUES
+INSERT INTO ui_column_set_column (column_set_id, position, column_key, header, value_format) VALUES
     ('customer',        1, 'customerId',          'Customer ID',          NULL),
     ('customer',        2, 'name',                'Name',                 NULL),
     ('customer',        3, 'segment',             'Segment',              NULL),
@@ -80,5 +80,5 @@ INSERT INTO column_set_column (column_set_id, position, column_key, header, valu
     ('price-movers',    3, 'price',               'Price',                'number'),
     ('price-movers',    4, 'dayChangePct',        'Day change',           'signedPercent');
 
---rollback DELETE FROM column_set_column;
---rollback DELETE FROM column_set;
+--rollback DELETE FROM ui_column_set_column;
+--rollback DELETE FROM ui_column_set;

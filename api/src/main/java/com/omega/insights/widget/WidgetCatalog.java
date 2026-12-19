@@ -14,13 +14,13 @@ public class WidgetCatalog {
             SELECT w.widget_id, w.title, w.description, w.entity_code, w.visual, v.label AS visual_label,
                    v.data_kind, w.value_format, w.default_w, w.default_h, w.min_w, w.min_h, w.data_query,
                    w.table_column_set, w.detail_title, w.detail_column_set, w.detail_query, w.enabled,
-                   EXISTS (SELECT 1 FROM widget_builder_spec s WHERE s.widget_id = w.widget_id) AS custom,
+                   EXISTS (SELECT 1 FROM ui_widget_builder_spec s WHERE s.widget_id = w.widget_id) AS custom,
                    COALESCE((SELECT a.sql_function IN ('COUNT', 'SUM')
-                             FROM widget_builder_spec s JOIN widget_aggregate a ON a.code = s.aggregate_code
+                             FROM ui_widget_builder_spec s JOIN ui_widget_aggregate a ON a.code = s.aggregate_code
                              WHERE s.widget_id = w.widget_id), w.additive) AS additive
-            FROM widget w
-            JOIN widget_visual v ON v.code = w.visual
-            JOIN widget_entity e ON e.code = w.entity_code
+            FROM ui_widget w
+            JOIN ui_widget_visual v ON v.code = w.visual
+            JOIN ui_widget_entity e ON e.code = w.entity_code
             """;
 
     private static final RowMapper<WidgetDefinition> WIDGET = (rs, n) -> new WidgetDefinition(
@@ -60,7 +60,7 @@ public class WidgetCatalog {
 
     /** Switches a widget on or off; false when there is no such widget. */
     public boolean setEnabled(String widgetId, boolean enabled) {
-        return jdbc.update("UPDATE widget SET enabled = ? WHERE widget_id = ?", enabled, widgetId) == 1;
+        return jdbc.update("UPDATE ui_widget SET enabled = ? WHERE widget_id = ?", enabled, widgetId) == 1;
     }
 
     public Optional<WidgetDefinition> find(String widgetId) {
@@ -71,7 +71,7 @@ public class WidgetCatalog {
     public List<VisualOption> visuals() {
         return jdbc.query("""
                 SELECT code, label, data_kind, part_of_whole, max_items, needs_status_bands
-                FROM widget_visual ORDER BY sort_order
+                FROM ui_widget_visual ORDER BY sort_order
                 """, (rs, n) -> new VisualOption(rs.getString(1), rs.getString(2), rs.getString(3), rs.getBoolean(4),
                 rs.getObject(5, Integer.class), rs.getBoolean(6)));
     }
@@ -97,7 +97,7 @@ public class WidgetCatalog {
      */
     public boolean partOfWhole(String valueFormat) {
         if (valueFormat == null) return true;
-        return jdbc.queryForList("SELECT part_of_whole FROM value_format WHERE code = ?", Boolean.class, valueFormat)
+        return jdbc.queryForList("SELECT part_of_whole FROM ui_value_format WHERE code = ?", Boolean.class, valueFormat)
                 .stream().findFirst().orElse(true);
     }
 
@@ -111,12 +111,12 @@ public class WidgetCatalog {
 
     /** The catalog's groups, in display order. */
     public List<String> entities() {
-        return jdbc.queryForList("SELECT code FROM widget_entity ORDER BY sort_order", String.class);
+        return jdbc.queryForList("SELECT code FROM ui_widget_entity ORDER BY sort_order", String.class);
     }
 
     public List<ColumnSpec> columns(String columnSetId) {
         return jdbc.query("""
-                SELECT column_key, header, value_format, link_view, link_key FROM column_set_column
+                SELECT column_key, header, value_format, link_view, link_key FROM ui_column_set_column
                 WHERE column_set_id = ? ORDER BY position
                 """, (rs, n) -> new ColumnSpec(rs.getString(1), rs.getString(2), rs.getString(3),
                 ColumnSpec.link(rs.getString(4), rs.getString(5))), columnSetId);
@@ -125,14 +125,14 @@ public class WidgetCatalog {
     /** The record view a click on a row of this column set opens, or null. */
     public ColumnSpec.Link rowLink(String columnSetId) {
         if (columnSetId == null) return null;
-        return jdbc.query("SELECT row_link_view, row_link_key FROM column_set WHERE column_set_id = ?",
+        return jdbc.query("SELECT row_link_view, row_link_key FROM ui_column_set WHERE column_set_id = ?",
                 (rs, n) -> ColumnSpec.link(rs.getString(1), rs.getString(2)), columnSetId)
                 .stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
     }
 
     public List<StatusBand> statusBands(String widgetId) {
         return jdbc.query("""
-                SELECT from_value, status, label FROM widget_status_band
+                SELECT from_value, status, label FROM ui_widget_status_band
                 WHERE widget_id = ? ORDER BY band_order
                 """, (rs, n) -> new StatusBand(rs.getObject(1, Long.class), rs.getString(2), rs.getString(3)),
                 widgetId);

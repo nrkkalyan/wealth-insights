@@ -18,7 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Builds custom widgets. The SQL is written here from the builder's option tables only: view and column names
- * come from widget_source and widget_source_field, functions from widget_aggregate, and a filter value must be one
+ * come from ui_widget_source and ui_widget_source_field, functions from ui_widget_aggregate, and a filter value must be one
  * of the column's existing values. Nothing the page sends is put into SQL unchecked.
  */
 @Service
@@ -108,13 +108,13 @@ public class BuilderService {
         sql.append("--changeset omega-insights:widget-").append(id).append('\n');
         sql.append("--comment: Custom widget ").append(w.title().replaceAll("[\\r\\n]", " "))
                 .append(", made with the widget builder. It ships switched off; release it with\n");
-        sql.append("-- UPDATE widget SET enabled = TRUE WHERE widget_id = ").append(literal(id)).append(";\n");
+        sql.append("-- UPDATE ui_widget SET enabled = TRUE WHERE widget_id = ").append(literal(id)).append(";\n");
         if (!b.tableColumns().isEmpty()) {
-            sql.append("INSERT INTO column_set (column_set_id, description, row_link_view, row_link_key) VALUES (")
+            sql.append("INSERT INTO ui_column_set (column_set_id, description, row_link_view, row_link_key) VALUES (")
                     .append(literal(id)).append(", ").append(literal("Custom widget: " + w.title())).append(", ")
                     .append(literal(b.rowLink() == null ? null : b.rowLink().view())).append(", ")
                     .append(literal(b.rowLink() == null ? null : b.rowLink().key())).append(");\n\n");
-            sql.append("INSERT INTO column_set_column (column_set_id, position, column_key, header, value_format, link_view, link_key) VALUES\n");
+            sql.append("INSERT INTO ui_column_set_column (column_set_id, position, column_key, header, value_format, link_view, link_key) VALUES\n");
             List<String> rows = new ArrayList<>();
             for (int i = 0; i < b.tableColumns().size(); i++) {
                 ColumnSpec c = b.tableColumns().get(i);
@@ -125,7 +125,7 @@ public class BuilderService {
             sql.append(String.join(",\n", rows)).append(";\n\n");
         }
         sql.append("""
-                INSERT INTO widget (widget_id, entity_code, sort_order, title, description, visual, value_format,
+                INSERT INTO ui_widget (widget_id, entity_code, sort_order, title, description, visual, value_format,
                                     default_w, default_h, min_w, min_h, data_query, table_column_set,
                                     detail_title, detail_column_set, detail_query, enabled)
                 SELECT\s""");
@@ -137,9 +137,9 @@ public class BuilderService {
         sql.append(",\n    ").append(literal(b.tableColumns().isEmpty() ? null : id)).append(", ")
                 .append(literal(b.detailTitle())).append(", ").append(literal(b.detailColumnSet()));
         sql.append(",\n    ").append(literal(b.detailQuery())).append(",\n    FALSE\n");
-        sql.append("FROM widget WHERE entity_code = ").append(literal(b.entity())).append(";\n\n");
+        sql.append("FROM ui_widget WHERE entity_code = ").append(literal(b.entity())).append(";\n\n");
         sql.append("""
-                INSERT INTO widget_builder_spec (widget_id, source_code, aggregate_code, measure_field, group_field,
+                INSERT INTO ui_widget_builder_spec (widget_id, source_code, aggregate_code, measure_field, group_field,
                                                  date_field, filter_field, filter_value, table_columns, sort_field,
                                                  sort_desc, row_limit)
                 VALUES (""");
@@ -149,12 +149,12 @@ public class BuilderService {
                 literal(s.tableColumns() == null || s.tableColumns().isEmpty() ? null : String.join(",", s.tableColumns())),
                 literal(s.sortField()), s.sortDesc() == null || s.sortDesc() ? "TRUE" : "FALSE",
                 s.limit() == null ? "NULL" : String.valueOf(s.limit()))).append(");\n\n");
-        sql.append("--rollback DELETE FROM dashboard_widget WHERE widget_id = ").append(literal(id)).append(";\n");
-        sql.append("--rollback DELETE FROM widget_builder_spec WHERE widget_id = ").append(literal(id)).append(";\n");
-        sql.append("--rollback DELETE FROM widget WHERE widget_id = ").append(literal(id)).append(";\n");
+        sql.append("--rollback DELETE FROM app_dashboard_widget WHERE widget_id = ").append(literal(id)).append(";\n");
+        sql.append("--rollback DELETE FROM ui_widget_builder_spec WHERE widget_id = ").append(literal(id)).append(";\n");
+        sql.append("--rollback DELETE FROM ui_widget WHERE widget_id = ").append(literal(id)).append(";\n");
         if (!b.tableColumns().isEmpty()) {
-            sql.append("--rollback DELETE FROM column_set_column WHERE column_set_id = ").append(literal(id)).append(";\n");
-            sql.append("--rollback DELETE FROM column_set WHERE column_set_id = ").append(literal(id)).append(";\n");
+            sql.append("--rollback DELETE FROM ui_column_set_column WHERE column_set_id = ").append(literal(id)).append(";\n");
+            sql.append("--rollback DELETE FROM ui_column_set WHERE column_set_id = ").append(literal(id)).append(";\n");
         }
         return sql.toString();
     }

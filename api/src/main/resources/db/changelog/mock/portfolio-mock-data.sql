@@ -2,7 +2,7 @@
 
 --changeset omega-insights:data-portfolio logicalFilePath:db/changelog/data/portfolio.sql
 --comment: Portfolios held in the accounts
-INSERT INTO portfolio (portfolio_id, account_id, name, strategy, benchmark, inception_date) VALUES
+INSERT INTO oi_portfolio (portfolio_id, account_id, name, strategy, benchmark, inception_date) VALUES
     ('PRT-00001', 'ACC-00002', 'Okafor Growth', 'Growth', 'MSCI World', DATE '2024-12-17'),
     ('PRT-00002', 'ACC-00002', 'Okafor Balanced', 'Balanced', '60/40 Composite', DATE '2024-12-17'),
     ('PRT-00003', 'ACC-00003', 'Okafor Balanced', 'Balanced', '60/40 Composite', DATE '2022-11-24'),
@@ -172,4 +172,4 @@ INSERT INTO portfolio (portfolio_id, account_id, name, strategy, benchmark, ince
     ('PRT-00167', 'ACC-00108', 'Varga Balanced', 'Balanced', '60/40 Composite', DATE '2023-04-17'),
     ('PRT-00168', 'ACC-00108', 'Varga ESG', 'ESG', 'MSCI World ESG', DATE '2023-04-17');
 
---rollback DELETE FROM portfolio;
+--rollback DELETE FROM oi_portfolio;

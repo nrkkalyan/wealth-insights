@@ -2,11 +2,11 @@
 
 --changeset omega-insights:table-risk-profile
 --preconditions onFail:MARK_RAN
---precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE UPPER(TABLE_NAME) = 'RISK_PROFILE'
+--precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE UPPER(TABLE_NAME) = 'OI_RISK_PROFILE'
 --comment: Customer risk profiles; sort_order is the order charts show them in
-CREATE TABLE risk_profile (
+CREATE TABLE oi_risk_profile (
     code       VARCHAR(40) NOT NULL PRIMARY KEY,
     sort_order INT         NOT NULL
 );
 
---rollback DROP TABLE risk_profile;
+--rollback DROP TABLE oi_risk_profile;

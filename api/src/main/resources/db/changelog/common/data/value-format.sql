@@ -2,7 +2,7 @@
 
 --changeset omega-insights:data-value-format
 --comment: The value formats, in the order the widget editor lists them
-INSERT INTO value_format (code, label, sort_order) VALUES
+INSERT INTO ui_value_format (code, label, sort_order) VALUES
     ('currency',       'Currency',            10),
     ('signedCurrency', 'Currency, with sign', 20),
     ('number',         'Number',              30),
@@ -11,4 +11,4 @@ INSERT INTO value_format (code, label, sort_order) VALUES
     ('text',           'Text',                60),
     ('date',           'Date',                70);
 
---rollback DELETE FROM value_format;
+--rollback DELETE FROM ui_value_format;

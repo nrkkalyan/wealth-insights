@@ -27,7 +27,7 @@ public class ChatSuggestionService {
 
     @Transactional(readOnly = true)
     public List<String> list() {
-        return jdbc.queryForList("SELECT question FROM chat_suggestion ORDER BY sort_order, id", String.class);
+        return jdbc.queryForList("SELECT question FROM ui_chat_suggestion ORDER BY sort_order, id", String.class);
     }
 
     /** Replaces the questions with these, in this order; 400 when one is blank, too long or listed twice. */
@@ -43,9 +43,9 @@ public class ChatSuggestionService {
             if (!seen.add(t.toLowerCase(Locale.ROOT))) throw bad("This question is listed twice: " + t);
             clean.add(t);
         }
-        jdbc.update("DELETE FROM chat_suggestion");
+        jdbc.update("DELETE FROM ui_chat_suggestion");
         for (int i = 0; i < clean.size(); i++) {
-            jdbc.update("INSERT INTO chat_suggestion (question, sort_order) VALUES (?, ?)", clean.get(i), (i + 1) * 10);
+            jdbc.update("INSERT INTO ui_chat_suggestion (question, sort_order) VALUES (?, ?)", clean.get(i), (i + 1) * 10);
         }
         return list();
     }

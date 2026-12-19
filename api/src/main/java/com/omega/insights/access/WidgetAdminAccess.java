@@ -34,7 +34,7 @@ public class WidgetAdminAccess {
     public boolean roleManagesWidgets(String userId) {
         if (userId == null || userId.isBlank()) return false;
         return Boolean.TRUE.equals(jdbc.query("""
-                SELECT r.manage_widgets FROM app_user u JOIN access_role r ON r.code = u.access_role WHERE u.id = ?
+                SELECT r.manage_widgets FROM app_user u JOIN app_access_role r ON r.code = u.access_role WHERE u.id = ?
                 """, rs -> rs.next() ? rs.getBoolean(1) : Boolean.FALSE, userId));
     }
 

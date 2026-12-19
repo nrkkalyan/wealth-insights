@@ -2,7 +2,7 @@
 
 --changeset omega-insights:data-aum-monthly logicalFilePath:db/changelog/data/aum-monthly.sql
 --comment: Total assets under management per month
-INSERT INTO aum_monthly (month_start, total_aum) VALUES
+INSERT INTO oi_aum_monthly (month_start, total_aum) VALUES
     (DATE '2026-01-01', 139637426),
     (DATE '2026-02-01', 139706712),
     (DATE '2026-03-01', 141329524),
@@ -16,4 +16,4 @@ INSERT INTO aum_monthly (month_start, total_aum) VALUES
     (DATE '2026-11-01', 160028238),
     (DATE '2026-12-01', 162917578);
 
---rollback DELETE FROM aum_monthly;
+--rollback DELETE FROM oi_aum_monthly;

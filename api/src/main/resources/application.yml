@@ -71,6 +71,18 @@ omega:
     # are changed by a Liquibase changeset instead, e.g. UPDATE ui_widget SET enabled = 1 WHERE widget_id = '...';
     admin-enabled: false
 
+  # The SQL stored in the database (widget, detail and record view queries, which admins can edit, and the editor's
+  # and builder's previews) runs as this login when it is set. Give it read rights only (on SQL Server: db_datareader),
+  # so stored SQL can never change data or tables. It always runs in a transaction that is rolled back as well.
+  # Empty: it runs as the application's login. Required where read-only-login-required is on (application-mssql.yml).
+  queries:
+    # The database for stored queries; empty means the application's (spring.datasource.url). Another URL can point
+    # them at a read replica.
+    url: ${OMEGA_QUERY_DB_URL:${spring.datasource.url}}
+    username: ${OMEGA_QUERY_DB_USERNAME:}
+    password: ${OMEGA_QUERY_DB_PASSWORD:}
+    read-only-login-required: false
+
   # How users sign in: login (the login page with a user id; the default) or token (each request carries the single
   # sign-on's signed token: the ninaa profile, application-ninaa.yml). See access/AuthProperties.java.
   auth:

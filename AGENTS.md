@@ -72,12 +72,14 @@ Read [README.md](README.md) for what the app does, how to run it and how the dat
   When you rename a table or column, search the changesets for it too, not only the Java code.
   `StoredSqlTests` and `OmegaInsightsApiApplicationTests` run every stored query and name the one that broke.
 
-## SQL: it must run on SQL Server and on H2
+## SQL: it must run on SQL Server and on H2 (checked)
 
 All SQL (changesets, queries stored in the database, SQL in Java, SQL the widget builder writes) is written so SQL
-Server runs it; H2 runs it in its MSSQLServer mode. The tests run on H2 only, and H2 accepts some SQL that SQL Server
-refuses, so the tests do not catch a break of these rules: follow them, and try a SQL change on SQL Server (the `dev`
-profile) before it goes further.
+Server runs it; H2 runs it in its MSSQLServer mode. The tests run on H2 only, which accepts some SQL that SQL Server
+refuses, so `SqlServerSqlTests` reads all SQL instead (changesets with their rollback lines, the queries stored in
+their literals, and the SQL strings in the Java code) and fails on the patterns below, naming file and line. It
+cannot see everything (an alias missing on a subquery, for one): try a larger SQL change on SQL Server (the `dev` or
+`local-mssql` profile) before it goes further. A new pattern to catch goes in its `RULES`.
 
 | Write | Not |
 |---|---|
@@ -102,6 +104,9 @@ profile) before it goes further.
   Server turns characters outside the database's code page into `?`. `WidgetEditorTests.keepsTextInEveryScript`
   checks it.
 - Every H2 URL carries `MODE=MSSQLServer;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE`.
+- SQL stored in the database (widget, detail and record view queries, which admins edit) runs only through
+  `StoredQueries`: as a read-only login of its own (`omega.queries.username`, required on SQL Server) and in a
+  transaction that is always rolled back. Never run such SQL with the application's `JdbcTemplate`.
 
 ## Tests: run them before you call a change done
 

@@ -15,7 +15,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -42,11 +41,11 @@ public class WidgetService {
             (rs, n) -> new WidgetData.Item(rs.getString(1), toLong(rs.getObject(2)));
 
     private final WidgetCatalog catalog;
-    private final NamedParameterJdbcTemplate jdbc;
+    private final StoredQueries queries;
 
-    public WidgetService(WidgetCatalog catalog, NamedParameterJdbcTemplate jdbc) {
+    public WidgetService(WidgetCatalog catalog, StoredQueries queries) {
         this.catalog = catalog;
-        this.jdbc = jdbc;
+        this.queries = queries;
     }
 
     public WidgetData data(String widgetId) {
@@ -67,7 +66,9 @@ public class WidgetService {
      */
     public WidgetData run(String dataKind, String dataQuery, String valueFormat, List<ColumnSpec> columns,
                           ColumnSpec.Link rowLink, List<StatusBand> bands, MapSqlParameterSource params) {
-        return run(jdbc, dataKind, dataQuery, valueFormat, columns, rowLink, bands, params);
+        // Stored SQL: as the read-only login when there is one, and always rolled back (StoredQueries).
+        return queries.inRollback(() ->
+                run(queries.jdbc(), dataKind, dataQuery, valueFormat, columns, rowLink, bands, params));
     }
 
     /** As above, on the given connection settings (the widget editor caps rows and time for SQL being written). */
@@ -89,8 +90,9 @@ public class WidgetService {
         String cat = category == null || category.isBlank() ? null : category;
         var params = new MapSqlParameterSource().addValue("category", cat, Types.VARCHAR);
         String title = cat == null ? def.detailTitle() : def.detailTitle() + " · " + cat;
-        return new DetailSet(title, catalog.columns(def.detailColumnSet()), jdbc.query(def.detailQuery(), params, RECORD),
-                catalog.rowLink(def.detailColumnSet()));
+        List<Map<String, Object>> records =
+                queries.inRollback(() -> queries.jdbc().query(def.detailQuery(), params, RECORD));
+        return new DetailSet(title, catalog.columns(def.detailColumnSet()), records, catalog.rowLink(def.detailColumnSet()));
     }
 
     private static WidgetData.Kpi kpi(NamedParameterJdbcOperations jdbc, String dataQuery, String valueFormat, List<StatusBand> bands,

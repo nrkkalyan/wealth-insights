@@ -1,6 +1,7 @@
 package com.omega.insights.record;
 
 import com.omega.insights.widget.ColumnSpec;
+import com.omega.insights.widget.StoredQueries;
 import com.omega.insights.widget.WidgetCatalog;
 import com.omega.insights.widget.WidgetService;
 import java.util.List;
@@ -9,7 +10,6 @@ import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -26,14 +26,14 @@ public class RecordViewService {
                               String query) {}
 
     private final JdbcTemplate jdbc;
-    private final NamedParameterJdbcTemplate named;
+    private final StoredQueries queries;
     private final WidgetCatalog catalog;
     private final WidgetService widgets;
 
-    public RecordViewService(JdbcTemplate jdbc, NamedParameterJdbcTemplate named, WidgetCatalog catalog,
+    public RecordViewService(JdbcTemplate jdbc, StoredQueries queries, WidgetCatalog catalog,
                              WidgetService widgets) {
         this.jdbc = jdbc;
-        this.named = named;
+        this.queries = queries;
         this.catalog = catalog;
         this.widgets = widgets;
     }
@@ -47,7 +47,9 @@ public class RecordViewService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown record view: " + viewCode));
 
         MapSqlParameterSource params = new MapSqlParameterSource("id", id);
-        Map<String, Object> record = named.query(view.headerQuery(), params, WidgetService.RECORD).stream()
+        // Stored SQL: as the read-only login when there is one, and always rolled back (StoredQueries).
+        Map<String, Object> record = queries.inRollback(() ->
+                        queries.jdbc().query(view.headerQuery(), params, WidgetService.RECORD)).stream()
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No " + viewCode + " " + id));
 

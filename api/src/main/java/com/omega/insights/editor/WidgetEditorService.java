@@ -3,6 +3,7 @@ package com.omega.insights.editor;
 import com.omega.insights.widget.ColumnSpec;
 import com.omega.insights.widget.DetailSet;
 import com.omega.insights.widget.StatusBand;
+import com.omega.insights.widget.StoredQueries;
 import com.omega.insights.widget.WidgetCatalog;
 import com.omega.insights.widget.WidgetData;
 import com.omega.insights.widget.WidgetDefinition;
@@ -19,7 +20,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
-import javax.sql.DataSource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,7 +27,6 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -56,21 +55,17 @@ public class WidgetEditorService {
 
     private final WidgetCatalog catalog;
     private final JdbcTemplate jdbc;
+    private final StoredQueries queries;
     private final NamedParameterJdbcTemplate capped;
-    private final TransactionTemplate readOnly;
     private final TransactionTemplate write;
 
-    public WidgetEditorService(WidgetCatalog catalog, JdbcTemplate jdbc, DataSource dataSource,
+    public WidgetEditorService(WidgetCatalog catalog, JdbcTemplate jdbc, StoredQueries queries,
                                PlatformTransactionManager transactions) {
         this.catalog = catalog;
         this.jdbc = jdbc;
-        JdbcTemplate limited = new JdbcTemplate(dataSource);
-        limited.setMaxRows(MAX_ROWS);
-        limited.setQueryTimeout(QUERY_SECONDS);
-        this.capped = new NamedParameterJdbcTemplate(limited);
-        this.readOnly = new TransactionTemplate(transactions);
-        this.readOnly.setReadOnly(true);
-        this.readOnly.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        // SQL being written runs as stored SQL does (read-only login, rolled back), and capped in rows and time.
+        this.queries = queries;
+        this.capped = queries.capped(MAX_ROWS, QUERY_SECONDS);
         this.write = new TransactionTemplate(transactions);
     }
 
@@ -113,9 +108,7 @@ public class WidgetEditorService {
     public EditPreview preview(WidgetEdit raw) {
         WidgetEdit e = clean(raw);
         String dataKind = dataKind(e.visual());
-        return readOnly.execute(tx -> {
-            tx.setRollbackOnly();
-
+        return queries.inRollback(() -> {
             WidgetData data = null;
             String dataError = null;
             List<String> dataColumns = List.of();

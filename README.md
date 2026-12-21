@@ -77,6 +77,18 @@ profile adds its own `application-<profile>.yml`.
   reads the connection from environment variables, so no host or password is in the code: `OMEGA_DB_URL` (e.g.
   `jdbc:sqlserver://dbhost:1433;databaseName=omega_insights;encrypt=true`), `OMEGA_DB_USERNAME`,
   `OMEGA_DB_PASSWORD`. Without them the application does not start.
+- **Stored SQL runs read-only.** Widget, detail and record view queries are SQL stored in the database, which admins
+  can edit, so they run through `StoredQueries` as a second login with read rights only (`OMEGA_QUERY_DB_USERNAME`,
+  `OMEGA_QUERY_DB_PASSWORD`; on SQL Server a user with `db_datareader` only), and always in a transaction that is
+  rolled back. A statement such as `SELECT ... DELETE FROM oi_customer` saved in a widget is then refused by the
+  database. The SQL Server profiles do not start without that login (`omega.queries.read-only-login-required`);
+  `local` runs stored SQL as its own login, rolled back. Create the login once per database:
+  ```sql
+  CREATE LOGIN omegareader WITH PASSWORD = '<password>', DEFAULT_DATABASE = omega_insights;
+  USE omega_insights;
+  CREATE USER omegareader FOR LOGIN omegareader;
+  ALTER ROLE db_datareader ADD MEMBER omegareader;
+  ```
 - `local-mssql` runs on a SQL Server installed on your machine (`localhost:1433`, database `omega_insights`, login
   `omegauser`), with the common changesets only (no demo users: add one to `app_user` to sign in). The URL, user and
   password can be overridden with the same variables. The comment at the top of `application-local-mssql.yml` has
@@ -359,8 +371,9 @@ cd web && npm run e2e           # end-to-end tests (Playwright) in Chromium agai
   compiled first); against the jar about 30 seconds. `npm run e2e:ui` runs them in Playwright's UI, and
   `npm run e2e:report` shows the last report, with a trace of each failed test.
 - **Database**: all tests run on H2 in its MSSQLServer mode; SQL Server is used only by the running application.
-  H2 accepts some SQL that SQL Server refuses (`TRUE`, `||`, a bare `WHERE enabled`), so follow the SQL rules in
-  [AGENTS.md](AGENTS.md) and try a SQL change on a SQL Server (the `dev` profile) before it goes further.
+  H2 accepts some SQL that SQL Server refuses (`TRUE`, `||`, a bare `WHERE enabled`), so `SqlServerSqlTests` reads
+  all SQL (changesets, the queries stored in them, the SQL in the Java code) and fails on such patterns with file and
+  line; the rules are in [AGENTS.md](AGENTS.md). Try a larger SQL change on SQL Server (`local-mssql`) as well.
 - **In the Maven build**: lint (`npm run lint`: oxlint, the container-id check of [AGENTS.md](AGENTS.md) and a check
   that `.github/copilot-instructions.md` is a copy of it) and the unit tests run in every build of `web`, after `npm run build` (so `./mvnw test` alone
   does not run them, as it runs no npm). The end-to-end tests run only with `-Pe2e`, in the `api` module's

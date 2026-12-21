@@ -5,6 +5,9 @@
 #   OMEGA_DB_URL       e.g. jdbc:sqlserver://dbhost:1433;databaseName=omega_insights;encrypt=true;trustServerCertificate=false
 #   OMEGA_DB_USERNAME
 #   OMEGA_DB_PASSWORD
+#   OMEGA_QUERY_DB_USERNAME, OMEGA_QUERY_DB_PASSWORD
+#                      a second login with read rights only (db_datareader), as which the SQL stored in the database
+#                      (widget and record queries, which admins can edit) runs, so it can never change data
 # The application does not start when one of them is missing.
 spring:
   datasource:
@@ -12,3 +15,7 @@ spring:
     username: ${OMEGA_DB_USERNAME}
     password: ${OMEGA_DB_PASSWORD}
     driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+
+omega:
+  queries:
+    read-only-login-required: true

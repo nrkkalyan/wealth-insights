@@ -19,7 +19,7 @@ INSERT INTO ui_widget_visual (code, label, data_kind, sort_order, default_w, def
 -- A customer holding several sectors counts in each, so these counts do not add up to a total.
 UPDATE ui_widget SET additive = 0 WHERE widget_id = 'customers-by-sector';
 
---rollback UPDATE ui_widget SET additive = TRUE WHERE widget_id = 'customers-by-sector';
+--rollback UPDATE ui_widget SET additive = 1 WHERE widget_id = 'customers-by-sector';
 --rollback UPDATE app_dashboard_widget SET visual = NULL WHERE visual IN ('gauge', 'bullet', 'lollipop', 'pie', 'waffle', 'pareto', 'area', 'step');
 --rollback DELETE FROM ui_widget_visual WHERE code IN ('gauge', 'bullet', 'lollipop', 'pie', 'waffle', 'pareto', 'area', 'step');
---rollback UPDATE ui_widget_visual SET part_of_whole = FALSE, max_items = NULL WHERE code IN ('donut', 'treemap');
+--rollback UPDATE ui_widget_visual SET part_of_whole = 0, max_items = NULL WHERE code IN ('donut', 'treemap');

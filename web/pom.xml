@@ -81,6 +81,18 @@
 							<arguments>run build</arguments>
 						</configuration>
 					</execution>
+					<!-- Lint (oxlint, under a second), checked with the tests: -DskipTests skips it too. -->
+					<execution>
+						<id>npm-lint</id>
+						<phase>prepare-package</phase>
+						<goals>
+							<goal>npm</goal>
+						</goals>
+						<configuration>
+							<skip>${web.test.skip}</skip>
+							<arguments>run lint</arguments>
+						</configuration>
+					</execution>
 					<!-- Unit tests (Vitest, about a second, no server). The end-to-end tests run in the api module's
 					     e2e profile (mvn verify -Pe2e), against the packaged jar. -->
 					<execution>

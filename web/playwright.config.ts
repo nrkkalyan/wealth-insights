@@ -40,7 +40,9 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // No retries: a test that failed halfway may leave its screens or widgets behind, so a retry against the same
+  // database would fail for another reason (or pass by luck). Fix flaky tests instead.
+  retries: 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
   reporter: [['list'], ['html', { open: 'never' }]],

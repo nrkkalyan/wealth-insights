@@ -50,6 +50,24 @@ test('a customer row opens the customer record, and its account rows link on', a
   await expect(record.locator('#record-entity')).toHaveText('Customer');
 });
 
+test('when the session ends on the server, the next request shows the login page', async ({ page, problems }) => {
+  await signIn(page, 'u-alex');
+  // As if the session timed out: the browser no longer has a valid session cookie.
+  await page.context().clearCookies();
+  await widgetCard(page, 'total-aum').getByRole('button', { name: 'Widget menu' }).click();
+  await page.getByRole('menuitem', { name: 'Refresh' }).click();
+  await expect(page.locator('#login-page')).toBeVisible();
+  // The refreshed widget was answered 401 (expected here); nothing else may have been asked for after that.
+  expect(problems.api.every((p) => p.endsWith('-> 401'))).toBe(true);
+  expect(problems.api.length).toBeGreaterThan(0);
+  problems.api.length = 0;
+
+  await page.locator('#login-user-id').fill('u-alex');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.locator('#dashboard-grid .widget-card')).toHaveCount(8);
+  expect(await expectWidgetsDrawn(page.locator('#dashboard-grid'))).toBe(8);
+});
+
 test('signing out returns to the login page, and the next user sees their own dashboard', async ({ page }) => {
   await signIn(page, 'u-alex');
   await page.locator('#app-header-user-button').click();

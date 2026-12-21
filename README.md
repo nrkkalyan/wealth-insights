@@ -275,7 +275,7 @@ The H2 console is at http://localhost:8080/h2-console (JDBC URL `jdbc:h2:file:./
 ## Tests
 
 ```bash
-./mvnw clean verify             # everything but the end-to-end tests: API tests, UI build, UI unit tests (~1 min)
+./mvnw clean verify             # everything but the end-to-end tests: API tests, UI build, lint, UI unit tests (~1 min)
 ./mvnw clean verify -Pe2e       # the same, then the end-to-end tests against the packaged jar (~1.5 min)
 ./mvnw test                     # API integration tests only (no npm build)
 cd web && npm run build         # type check (app, unit and end-to-end tests) + production build
@@ -291,11 +291,12 @@ cd web && npm run e2e           # end-to-end tests (Playwright) in Chromium agai
   and the mock data, so an app already running on 8080 / 5173 is left alone. `npm run e2e` starts the API from
   source (port 18080) and the Vite dev server (port 5199); `-Pe2e` starts the packaged jar instead (port 18080),
   which tests what is shipped. Set `E2E_API_PORT` / `E2E_WEB_PORT` to use other ports. They sign in as the mock users and cover the dashboard, details, record views,
-  the catalog (every widget is drawn once), screens, the assistant and the widget builder. Every test also fails on
+  the catalog (every widget is drawn once), screens, maximize, "Show as", table sorting, the widget editor, the
+  assistant and the widget builder. Every test also fails on
   browser console errors, failed API calls and ids used twice on the page. The first run downloads Chromium
   (`npx playwright install chromium`, which `-Pe2e` does by itself). From npm a run takes 1–2 minutes (the API is
   compiled first); against the jar about 30 seconds. `npm run e2e:ui` runs them in Playwright's UI, and
   `npm run e2e:report` shows the last report, with a trace of each failed test.
-- **In the Maven build**: the unit tests run in every build of `web`, after `npm run build` (so `./mvnw test` alone
+- **In the Maven build**: lint (`npm run lint`) and the unit tests run in every build of `web`, after `npm run build` (so `./mvnw test` alone
   does not run them, as it runs no npm). The end-to-end tests run only with `-Pe2e`, in the `api` module's
   `integration-test` phase, after the jar is packaged.

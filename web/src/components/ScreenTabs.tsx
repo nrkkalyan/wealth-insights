@@ -63,7 +63,7 @@ export function ScreenTabs() {
               </Tooltip>
             </Menu.Target>
             <Menu.Dropdown id="screen-tabs-menu">
-              <Menu.Label>{current.name}</Menu.Label>
+              <Menu.Label id="screen-tabs-menu-label">{current.name}</Menu.Label>
               <Menu.Item
                 leftSection={<IconPencil size={14} />}
                 onClick={() => setDialog({ kind: 'rename', screen: current })}
@@ -84,7 +84,7 @@ export function ScreenTabs() {
               >
                 Move right
               </Menu.Item>
-              <Menu.Divider />
+              <Menu.Divider id="screen-tabs-menu-divider" />
               <Menu.Item
                 color="red"
                 leftSection={<IconTrash size={14} />}

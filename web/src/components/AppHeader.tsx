@@ -119,7 +119,7 @@ export function AppHeader({ appName, user, admin }: Props) {
             </UnstyledButton>
           </Menu.Target>
           <Menu.Dropdown id="app-header-user-menu">
-            <Menu.Label>
+            <Menu.Label id="app-header-user-menu-label">
               Signed in as {user.id} · {user.accessRoleLabel}
             </Menu.Label>
             <Menu.Item

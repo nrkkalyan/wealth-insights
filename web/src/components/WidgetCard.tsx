@@ -120,7 +120,7 @@ export function WidgetCard({ instanceId, def, chosenVisual }: Props) {
               >
                 Refresh
               </Menu.Item>
-              <Menu.Divider />
+              <Menu.Divider id={`${id}-menu-divider`} />
               <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={() => removeWidget(instanceId)}>
                 Remove from dashboard
               </Menu.Item>

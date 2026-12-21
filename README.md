@@ -2,6 +2,8 @@
 
 Per-user, widget-based dashboard over five investment tables: Customer, Account, Portfolio, Holdings, Instrument.
 
+Rules for changing the code, for people and AI coding assistants alike, are in [AGENTS.md](AGENTS.md).
+
 A Maven multi-module build. The root `pom.xml` is the parent of both modules and builds `web` first, then `api`.
 
 | Module | What | Stack |
@@ -105,16 +107,16 @@ question matches the data, the answer is shown on the dashboard above the widget
   measure, a grouping ("by risk profile"), months ("per month", "trend"), a filter (a value such as "HNW" or
   "Pension") and a visual (a number, bars, a donut for a breakdown, a trend line or a "top 5" table). Admins can
   *Save as widget*.
-- If it matches nothing, the assistant says so, naming the sources it knows (`widget_source`) and the first
+- If it matches nothing, the assistant says so, naming the sources it knows (`ui_widget_source`) and the first
   suggested questions.
 
 **Suggested questions.** The questions offered as buttons (at the start and under each answer) are stored in the
-`chat_suggestion` table, seeded by `common/data/chat-suggestion.sql`. Admins change them with the pencil in the
+`ui_chat_suggestion` table, seeded by `common/data/chat-suggestion.sql`. Admins change them with the pencil in the
 assistant's header (*Suggested questions*): add, edit, reorder and remove, then *Save*.
 
 **Vocabulary.** Besides the labels of the builder's sources and fields, the assistant knows other words for them:
 "client" for customers, "security" or "stock" for instruments, "rm" or "advisor" for relationship manager, "mv" for
-market value, and so on. They are in the `synonyms` columns of `widget_source` and `widget_source_field`
+market value, and so on. They are in the `synonyms` columns of `ui_widget_source` and `ui_widget_source_field`
 (comma-separated; seeded by `common/data/chat-synonyms.sql`), are sent to your AI endpoint with the sources and
 fields, and admins edit them with the pencil (*Vocabulary*). A field or source added to the builder is understood
 by its label at once; add its other words there. As with widgets, that needs widget admin to be on
@@ -171,12 +173,12 @@ database made before the schema was split per table keeps its tables. Views are 
 `runOnChange`: edit a view in its file and it is replaced on the next start. To change a table, add a new changeset
 with an `ALTER TABLE` at the end of that table's file; never edit an applied `CREATE TABLE`.
 
-- **Widgets are rows in `widget`.** Each holds its catalog text, size, visual, value format, and the SQL behind it:
+- **Widgets are rows in `ui_widget`.** Each holds its catalog text, size, visual, value format, and the SQL behind it:
   `data_query` (what it draws) and `detail_query` (the records behind it, which may use `:category`).
-  Table columns are in `column_set_column`, KPI colours in `widget_status_band`, catalog groups in `widget_entity`
-  and visual names in `widget_visual`. The Java code only runs these queries; to add or change a widget, add a
+  Table columns are in `ui_column_set_column`, KPI colours in `ui_widget_status_band`, catalog groups in `ui_widget_entity`
+  and visual names in `ui_widget_visual`. The Java code only runs these queries; to add or change a widget, add a
   changeset with an `INSERT` or `UPDATE`.
-- **Users and access roles.** Every user has an access role (`app_user.access_role`, from the `access_role` table).
+- **Users and access roles.** Every user has an access role (`app_user.access_role`, from the `app_access_role` table).
   *Admins* (`manage_widgets = TRUE`) may switch widgets on and off, build them and edit them; *business users* only
   use their dashboards: they see no builder, no *Edit widget* and no switches, and the API answers 403 if they try.
   Both conditions apply: the user is an admin **and** widget admin is on in the environment, so in prod nobody
@@ -189,7 +191,7 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   when the session ends the page returns to the login page. With no password, anyone who knows a user id can sign
   in as that user: this is a stand-in until SSO, which will only change how the user id gets into the session
   (`SessionController` and `CurrentUser`).
-- **Switching widgets on and off.** `widget.enabled` decides whether a widget is live. A disabled widget is hidden
+- **Switching widgets on and off.** `ui_widget.enabled` decides whether a widget is live. A disabled widget is hidden
   from the catalog and from every dashboard (its place on a dashboard is kept and comes back when it is re-enabled),
   and its data endpoints answer 404. Where `omega.widgets.admin-enabled=true` (the default, for dev and test) the
   "Add widget" panel shows admins an On/Off switch on every widget. The `prod` profile
@@ -200,11 +202,11 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
 - **Custom widgets (widget builder).** For admins, where widget admin is on, the header has a *Widget builder* button. It opens
   a page where you pick the records (a source), how to show them (number, bars, donut, treemap, trend, table), what to
   calculate (count, sum, average, ...), a grouping or date, and an optional filter, with a live preview. The server
-  writes the SQL itself, only from names in `widget_source`, `widget_source_field` and `widget_aggregate`; a filter
+  writes the SQL itself, only from names in `ui_widget_source`, `ui_widget_source_field` and `ui_widget_aggregate`; a filter
   value must be an existing value of its column, so nothing typed on the page becomes SQL. Custom widgets are rows
-  of `widget` plus `widget_builder_spec` in that environment's database. To take one to prod, use *Liquibase
+  of `ui_widget` plus `ui_widget_builder_spec` in that environment's database. To take one to prod, use *Liquibase
   changeset* on the builder page: save the text as a new changeset file; the widget arrives switched off.
-  To offer more data in the builder, add rows to `widget_source` / `widget_source_field` in a new changeset.
+  To offer more data in the builder, add rows to `ui_widget_source` / `ui_widget_source_field` in a new changeset.
 - **Editing widgets (widget editor).** For admins, where widget admin is on, *Edit widget* in a widget's ⋯ menu, or the
   pencil on its card in *Add widget*, opens it for editing. Custom widgets open in the widget builder. Built-in
   widgets open in the widget editor, where everything about them can change: title, description, catalog group,
@@ -220,8 +222,8 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   own widgets and layout (say one with a few KPIs, another with only account widgets). *New screen* adds an empty one
   (*Add widget*, the assistant's *Pin* and the builder's *Add* put widgets on the open screen); double-click a tab, or
   use the *…* menu, to rename it; the menu also moves a screen left or right and deletes it (not the last one).
-  *Reset layout* resets the open screen to the role template. Screens are in `dashboard_screen`, and each
-  `dashboard_widget` row has a `screen_id`. A database from before screens gets one screen per user, "My dashboard",
+  *Reset layout* resets the open screen to the role template. Screens are in `app_dashboard_screen`, and each
+  `app_dashboard_widget` row has a `screen_id`. A database from before screens gets one screen per user, "My dashboard",
   holding the widgets they had (`common/schema/26-dashboard-screen.sql`).
 - **Table columns.** In every table (table widgets, the records behind a chart, record views) drag the right edge
   of a column header to widen or narrow that column; double-click the edge to fit the column to its content, or
@@ -229,21 +231,21 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   record tables have *Reset widths*. Widths last while the page is open (switching screens keeps them), not across a
   reload.
 - **Chart types and "Show as".** Every user can show a widget on their own dashboard as another chart type:
-  *Show as* in the widget's menu (saved in `dashboard_widget.visual`; maximize uses it too). Admins set the default
+  *Show as* in the widget's menu (saved in `app_dashboard_widget.visual`; maximize uses it too). Admins set the default
   for everyone in the widget editor. Only chart types that suit the widget are offered:
 
   | Data | Chart types | Suits a widget when |
   |---|---|---|
-  | one value per category | bar, horizontal bars, lollipop, donut, pie, treemap, waffle, Pareto | donut, pie, treemap, waffle and Pareto show parts of a whole: the values must add up (`widget.additive`; builder widgets: count or sum) and be positive. Donut, pie and waffle take at most 8 categories |
+  | one value per category | bar, horizontal bars, lollipop, donut, pie, treemap, waffle, Pareto | donut, pie, treemap, waffle and Pareto show parts of a whole: the values must add up (`ui_widget.additive`; builder widgets: count or sum) and be positive. Donut, pie and waffle take at most 8 categories |
   | values over time | trend line, area, step | always |
   | one number | number, gauge, bullet | gauge and bullet draw a scale from the KPI's status bands: at least two, and values that cannot be negative |
   | rows | table | always (tables have no alternatives) |
 
-  The rules are columns of `widget_visual` (`data_kind`, `part_of_whole`, `max_items`, `needs_status_bands`), and
-  which value formats can be parts of a whole is `value_format.part_of_whole` (not signed currency, signed percent or
+  The rules are columns of `ui_widget_visual` (`data_kind`, `part_of_whole`, `max_items`, `needs_status_bands`), and
+  which value formats can be parts of a whole is `ui_value_format.part_of_whole` (not signed currency, signed percent or
   percent: those can be negative or are not amounts). They are checked by the server on every save (dashboard, editor, builder); the page also leaves out the ones today's data
   does not fit. A chosen chart type that stops suiting the widget falls back to the widget's own. In the editor,
-  *The values add up to a whole* sets `widget.additive` (off for *Customers by sector*: a customer counts in every
+  *The values add up to a whole* sets `ui_widget.additive` (off for *Customers by sector*: a customer counts in every
   sector they hold).
 - **Customers by sector.** Sector belongs to instruments, so a customer is in every sector they hold. The view
   `oi_v_customer_sector_row` has one row per customer and sector held: holdings, exposure (market value) and that
@@ -253,15 +255,15 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   source offers *Sector* to group by, filter on or show as a column.
 - **Customer, account and instrument views.** Customer names, account ids and instruments in any table (widgets, details, maximized
   views, builder tables) are links that open that customer or account in full, on top of what you were looking at;
-  links inside lead on, and Back returns. What a view shows is in `record_view` (the header query and its fields)
-  and `record_view_section` (each section's query, visual and columns; queries take the record's id as `:id`).
-  Which cells link is set per column by `column_set_column.link_view` / `link_key` (and `widget_source_field` for
+  links inside lead on, and Back returns. What a view shows is in `ui_record_view` (the header query and its fields)
+  and `ui_record_view_section` (each section's query, visual and columns; queries take the record's id as `:id`).
+  Which cells link is set per column by `ui_column_set_column.link_view` / `link_key` (and `ui_widget_source_field` for
   the builder).
   In tables whose rows are customers, accounts or instruments, a click anywhere on a row opens that record (other
-  links in the row, such as an account's customer, still work): set per table by `column_set.row_link_view` /
-  `row_link_key` (and `widget_source` for the builder).
+  links in the row, such as an account's customer, still work): set per table by `ui_column_set.row_link_view` /
+  `row_link_key` (and `ui_widget_source` for the builder).
 - **Settings** are in `app_setting` (app name, locale, reporting currency, concentration limit).
-- **Value formats and KPI statuses** are lists in `value_format` (currency, number, percent, ...) and `kpi_status`
+- **Value formats and KPI statuses** are lists in `ui_value_format` (currency, number, percent, ...) and `ui_kpi_status`
   (good, warning, critical), with the names the widget editor shows; widgets, columns, builder fields and status
   bands refer to them. A new code also needs drawing on the page (`lib/format.ts`, the status colours and icons).
   Databases made before these tables existed keep their old check lists of the same codes alongside.
@@ -275,7 +277,7 @@ The H2 console is at http://localhost:8080/h2-console (JDBC URL `jdbc:h2:file:./
 ## Tests
 
 ```bash
-./mvnw clean verify             # everything but the end-to-end tests: API tests, UI build, lint, UI unit tests (~1 min)
+./mvnw clean verify             # everything but the end-to-end tests: API tests, UI build, lint (with the id check), UI unit tests (~1 min)
 ./mvnw clean verify -Pe2e       # the same, then the end-to-end tests against the packaged jar (~1.5 min)
 ./mvnw test                     # API integration tests only (no npm build)
 cd web && npm run build         # type check (app, unit and end-to-end tests) + production build
@@ -297,6 +299,7 @@ cd web && npm run e2e           # end-to-end tests (Playwright) in Chromium agai
   (`npx playwright install chromium`, which `-Pe2e` does by itself). From npm a run takes 1–2 minutes (the API is
   compiled first); against the jar about 30 seconds. `npm run e2e:ui` runs them in Playwright's UI, and
   `npm run e2e:report` shows the last report, with a trace of each failed test.
-- **In the Maven build**: lint (`npm run lint`) and the unit tests run in every build of `web`, after `npm run build` (so `./mvnw test` alone
+- **In the Maven build**: lint (`npm run lint`: oxlint, the container-id check of [AGENTS.md](AGENTS.md) and a check
+  that `.github/copilot-instructions.md` is a copy of it) and the unit tests run in every build of `web`, after `npm run build` (so `./mvnw test` alone
   does not run them, as it runs no npm). The end-to-end tests run only with `-Pe2e`, in the `api` module's
   `integration-test` phase, after the jar is packaged.

@@ -6,13 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
+    "lint": "oxlint && node scripts/check-container-ids.mjs src && node scripts/sync-ai-rules.mjs --check",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
-    "e2e:report": "playwright show-report"
+    "e2e:report": "playwright show-report",
+    "sync-ai-rules": "node scripts/sync-ai-rules.mjs"
   },
   "dependencies": {
     "@mantine/core": "^9.8.3",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@ts-morph/common": "^0.29.1",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

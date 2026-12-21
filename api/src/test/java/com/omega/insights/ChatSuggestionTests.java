@@ -65,10 +65,10 @@ class ChatSuggestionTests {
     void refusesBlankLongAndRepeatedQuestions() throws Exception {
         putQuestions("{\"questions\": [\"AUM by segment\", \" \"]}")
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("empty")));
+                .andExpect(jsonPath("$.detail").value(containsString("empty")));
         putQuestions("{\"questions\": [\"AUM by segment\", \"aum by Segment\"]}")
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("twice")));
+                .andExpect(jsonPath("$.detail").value(containsString("twice")));
         putQuestions("{\"questions\": [\"" + "x".repeat(201) + "\"]}").andExpect(status().isBadRequest());
         // Nothing was changed by the refused requests.
         mvc.perform(get("/api/chat/suggestions")).andExpect(jsonPath("$", hasSize(5)));

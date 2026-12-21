@@ -108,7 +108,7 @@ public class BuilderService {
         sql.append("--changeset omega-insights:widget-").append(id).append('\n');
         sql.append("--comment: Custom widget ").append(w.title().replaceAll("[\\r\\n]", " "))
                 .append(", made with the widget builder. It ships switched off; release it with\n");
-        sql.append("-- UPDATE ui_widget SET enabled = TRUE WHERE widget_id = ").append(literal(id)).append(";\n");
+        sql.append("-- UPDATE ui_widget SET enabled = 1 WHERE widget_id = ").append(literal(id)).append(";\n");
         if (!b.tableColumns().isEmpty()) {
             sql.append("INSERT INTO ui_column_set (column_set_id, description, row_link_view, row_link_key) VALUES (")
                     .append(literal(id)).append(", ").append(literal("Custom widget: " + w.title())).append(", ")
@@ -136,7 +136,7 @@ public class BuilderService {
         sql.append(",\n    ").append(literal(b.dataQuery()));
         sql.append(",\n    ").append(literal(b.tableColumns().isEmpty() ? null : id)).append(", ")
                 .append(literal(b.detailTitle())).append(", ").append(literal(b.detailColumnSet()));
-        sql.append(",\n    ").append(literal(b.detailQuery())).append(",\n    FALSE\n");
+        sql.append(",\n    ").append(literal(b.detailQuery())).append(",\n    0\n");
         sql.append("FROM ui_widget WHERE entity_code = ").append(literal(b.entity())).append(";\n\n");
         sql.append("""
                 INSERT INTO ui_widget_builder_spec (widget_id, source_code, aggregate_code, measure_field, group_field,
@@ -147,7 +147,7 @@ public class BuilderService {
                 literal(s.measureField()), literal(s.groupField()), literal(s.dateField()), literal(s.filterField()),
                 literal(s.filterValue()),
                 literal(s.tableColumns() == null || s.tableColumns().isEmpty() ? null : String.join(",", s.tableColumns())),
-                literal(s.sortField()), s.sortDesc() == null || s.sortDesc() ? "TRUE" : "FALSE",
+                literal(s.sortField()), s.sortDesc() == null || s.sortDesc() ? "1" : "0",
                 s.limit() == null ? "NULL" : String.valueOf(s.limit()))).append(");\n\n");
         sql.append("--rollback DELETE FROM app_dashboard_widget WHERE widget_id = ").append(literal(id)).append(";\n");
         sql.append("--rollback DELETE FROM ui_widget_builder_spec WHERE widget_id = ").append(literal(id)).append(";\n");
@@ -174,7 +174,7 @@ public class BuilderService {
             if (spec.filterValue() == null || !repo.distinctValues(view, column).contains(spec.filterValue())) {
                 throw bad("Pick a filter value that exists in " + spec.filterField());
             }
-            where.add("CAST(" + column + " AS VARCHAR(200)) = " + literal(spec.filterValue()));
+            where.add("CAST(" + column + " AS NVARCHAR(200)) = " + literal(spec.filterValue()));
         }
 
         String dataKind = visual.dataKind();
@@ -188,17 +188,17 @@ public class BuilderService {
             case "kpi" -> {
                 Measure m = measure(source, spec);
                 valueFormat = m.format();
-                dataQuery = "SELECT " + m.sql() + ", CAST(COUNT(*) AS VARCHAR) || " + literal(" " + source.recordNoun())
-                        + " FROM " + view + whereClause(where);
+                dataQuery = "SELECT " + m.sql() + ", CONCAT(COUNT(*), " + literal(" " + source.recordNoun())
+                        + ") FROM " + view + whereClause(where);
             }
             case "category" -> {
                 Measure m = measure(source, spec);
                 valueFormat = m.format();
                 String group = identifier(field(source, spec.groupField(), "dimension").name());
-                String label = "COALESCE(CAST(" + group + " AS VARCHAR(200)), " + literal(NO_VALUE) + ")";
-                dataQuery = "SELECT " + label + " AS label, " + m.sql() + " AS val FROM " + view + whereClause(where)
-                        + " GROUP BY " + group + " ORDER BY val DESC, label" + limitClause(spec.limit(), null);
-                detailWhere.add("(CAST(:category AS VARCHAR(200)) IS NULL OR " + label + " = :category)");
+                String label = "COALESCE(CAST(" + group + " AS NVARCHAR(200)), " + literal(NO_VALUE) + ")";
+                dataQuery = "SELECT " + top(spec.limit(), null) + label + " AS label, " + m.sql() + " AS val FROM " + view
+                        + whereClause(where) + " GROUP BY " + group + " ORDER BY val DESC, label";
+                detailWhere.add("(CAST(:category AS NVARCHAR(200)) IS NULL OR " + label + " = :category)");
             }
             case "series" -> {
                 Measure m = measure(source, spec);
@@ -206,10 +206,12 @@ public class BuilderService {
                 String date = identifier(field(source, spec.dateField(), "date").name());
                 List<String> inner = new ArrayList<>(where);
                 inner.add(date + " IS NOT NULL");
-                dataQuery = "SELECT FORMATDATETIME(month_start, 'MMM yy', 'en'), val FROM ("
-                        + "SELECT DATE_TRUNC(MONTH, " + date + ") AS month_start, " + m.sql() + " AS val FROM " + view
-                        + whereClause(inner) + " GROUP BY DATE_TRUNC(MONTH, " + date + ") ORDER BY month_start DESC"
-                        + limitClause(spec.limit(), DEFAULT_MONTHS) + ") ORDER BY month_start";
+                // The last months with data, oldest first. The first of the month: the date less its day number.
+                String month = "DATEADD(DAY, 1 - DAY(" + date + "), CAST(" + date + " AS DATE))";
+                dataQuery = "SELECT " + monthLabel("month_start") + ", val FROM ("
+                        + "SELECT " + top(spec.limit(), DEFAULT_MONTHS) + month + " AS month_start, " + m.sql()
+                        + " AS val FROM " + view + whereClause(inner) + " GROUP BY " + month
+                        + " ORDER BY month_start DESC) months ORDER BY month_start";
             }
             case "table" -> {
                 if (spec.tableColumns() == null || spec.tableColumns().isEmpty()) throw bad("Pick the table's columns");
@@ -239,8 +241,8 @@ public class BuilderService {
                     order = " ORDER BY " + identifier(field(source, spec.sortField(), null).name())
                             + (spec.sortDesc() == null || spec.sortDesc() ? " DESC" : " ASC");
                 }
-                dataQuery = "SELECT " + String.join(", ", names) + " FROM " + view + whereClause(where) + order
-                        + limitClause(spec.limit(), DEFAULT_ROWS);
+                dataQuery = "SELECT " + top(spec.limit(), DEFAULT_ROWS) + String.join(", ", names) + " FROM " + view
+                        + whereClause(where) + order;
             }
             default -> throw new IllegalStateException("Unknown data kind " + dataKind);
         }
@@ -315,11 +317,27 @@ public class BuilderService {
         return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
     }
 
-    private static String limitClause(Integer limit, Integer fallback) {
+    /**
+     * "TOP n " to follow SELECT, or nothing without a limit. TOP, not LIMIT: SQL Server has no LIMIT, and H2 (in its
+     * MSSQLServer mode) takes TOP too.
+     */
+    private static String top(Integer limit, Integer fallback) {
         Integer n = limit == null ? fallback : limit;
         if (n == null) return "";
         if (n < 1 || n > MAX_LIMIT) throw bad("The limit must be between 1 and " + MAX_LIMIT);
-        return " LIMIT " + n;
+        return "TOP " + n + " ";
+    }
+
+    /**
+     * A month as "Jan 24", from a date column. Spelled out, because H2 and SQL Server share no date formatting
+     * function (SQL Server's FORMAT and DATENAME also depend on the server's language).
+     */
+    static String monthLabel(String column) {
+        StringBuilder sql = new StringBuilder("CONCAT(CASE MONTH(").append(column).append(')');
+        String[] names = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+        for (int i = 0; i < 11; i++) sql.append(" WHEN ").append(i + 1).append(" THEN '").append(names[i]).append('\'');
+        return sql.append(" ELSE 'Dec' END, ' ', RIGHT(CAST(YEAR(").append(column).append(") AS NVARCHAR(4)), 2))")
+                .toString();
     }
 
     /** Names from the option tables are checked once more before they go into SQL. */
@@ -331,7 +349,8 @@ public class BuilderService {
     }
 
     static String literal(String value) {
-        return value == null ? "NULL" : "'" + value.replace("'", "''") + "'";
+        // N'...': a Unicode (NVARCHAR) literal, so SQL Server keeps every character; H2 reads it as a plain string.
+        return value == null ? "NULL" : "N'" + value.replace("'", "''") + "'";
     }
 
     private static boolean notBlank(String s) {

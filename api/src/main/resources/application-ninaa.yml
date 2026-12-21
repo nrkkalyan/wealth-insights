@@ -1,0 +1,43 @@
+# ninaa: sign-in through the single sign-on. The load balancer / proxy in front of the application puts a signed JWT
+# on every request; the application checks it and takes the user and their access role from it. There is no login
+# page and no user-id sign-in. Without this profile, users sign in as before (the login page with a user id).
+#
+# ninaa holds only the sign-in settings: run it together with a profile that has the database, e.g.
+#   --spring.profiles.active=dev,ninaa        run.bat local-mssql ninaa
+#
+# The token:
+#   - comes in the Authorization header ("Bearer <token>"), or else in the JWT or OmegaToken header;
+#   - must be signed with the key given below, and not expired (exp; a minute of clock difference is allowed);
+#   - Iv-User is the user id (app_user.id, at most 40 characters). A user is added to app_user on their first visit;
+#   - Iv-Groups lists the user's groups, which give the access role, read again on every request:
+#       omega_insights_admin  -> admin (may manage widgets where omega.widgets.admin-enabled is on)
+#       omega_insights_user   -> business
+#     Without either group: 403, no access.
+# Claim names are matched ignoring case, and - and _ count the same (Iv-User also finds iv_user).
+#
+# The signing key comes from the environment, never from this file. Set exactly one of:
+#   OMEGA_JWT_JWKS_URI     where the sign-on publishes its public keys (JWKS), for RS256/ES256... tokens
+#   OMEGA_JWT_PUBLIC_KEY   its public key or certificate: PEM text, or the path of a PEM file
+#   OMEGA_JWT_SECRET       the shared secret of HS256 tokens (at least 32 characters)
+# and optionally:
+#   OMEGA_JWT_ISSUER       the token's iss must be this
+#   OMEGA_JWT_AUDIENCE     the token's aud must hold this
+#   OMEGA_LOGOUT_URL       where Sign out sends the browser (the sign-on's logout page); without it there is no Sign out
+# The application does not start when no key, or more than one, is set.
+omega:
+  auth:
+    mode: token
+    logout-url: ${OMEGA_LOGOUT_URL:}
+    token:
+      headers: [Authorization, JWT, OmegaToken]
+      user-claim: Iv-User
+      groups-claim: Iv-Groups
+      # Access role (app_access_role.code) -> the groups that give it. The first role whose groups the user has wins.
+      roles:
+        admin: [omega_insights_admin]
+        business: [omega_insights_user]
+      jwks-uri: ${OMEGA_JWT_JWKS_URI:}
+      public-key: ${OMEGA_JWT_PUBLIC_KEY:}
+      secret: ${OMEGA_JWT_SECRET:}
+      issuer: ${OMEGA_JWT_ISSUER:}
+      audience: ${OMEGA_JWT_AUDIENCE:}

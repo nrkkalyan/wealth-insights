@@ -26,7 +26,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Which visuals suit which widget, a user's own choice ("Show as"), and the same rules in the editor and builder. */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:omega-visual-test;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = "omega.test.database=omega_visual_test")
 @AutoConfigureMockMvc
 @Import(AsAdmin.class)
 class VisualChoiceTests {
@@ -108,13 +108,13 @@ class VisualChoiceTests {
 
         save(withWidget(dashboard(), "sector-pie", "customers-by-sector", "pie"))
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("parts of a whole")));
+                .andExpect(jsonPath("$.detail").value(containsString("parts of a whole")));
         save(withWidget(dashboard(), "aum-gauge", "total-aum", "gauge"))
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("status bands")));
+                .andExpect(jsonPath("$.detail").value(containsString("status bands")));
         save(withWidget(dashboard(), "seg-line", "customers-by-segment", "line"))
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("series data")));
+                .andExpect(jsonPath("$.detail").value(containsString("series data")));
         save(withWidget(dashboard(), "seg-x", "customers-by-segment", "no-such-visual"))
                 .andExpect(status().isBadRequest());
     }
@@ -144,7 +144,7 @@ class VisualChoiceTests {
         assertThat(edited("customers-by-sector").get("additive").asBoolean()).isFalse();
         saveEdit("customers-by-sector", edited("customers-by-sector").put("visual", "pie"))
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("parts of a whole")));
+                .andExpect(jsonPath("$.detail").value(containsString("parts of a whole")));
         saveEdit("customers-by-risk", edited("customers-by-risk").put("visual", "line"))
                 .andExpect(status().isBadRequest());
         saveEdit("aum-trend", edited("aum-trend").put("visual", "area")).andExpect(status().isOk());
@@ -163,7 +163,7 @@ class VisualChoiceTests {
         postPreview("""
                 {"source":"customers","visual":"pie","aggregate":"avg","measureField":"aum","groupField":"segment"}""")
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("parts of a whole")));
+                .andExpect(jsonPath("$.detail").value(containsString("parts of a whole")));
         postPreview("""
                 {"source":"customers","visual":"gauge","aggregate":"count"}""")
                 .andExpect(status().isBadRequest());

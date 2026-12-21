@@ -6,6 +6,10 @@ rem   run.bat start      start the last build without building again
 rem   run.bat dev        hot reload: API and UI dev server in two new windows (UI on http://localhost:5173)
 rem   run.bat help       this text
 rem
+rem   Each of them takes Spring profiles after it, e.g. "run.bat local-mssql", "run.bat start local-mssql",
+rem   "run.bat dev local-mssql". Without one the app runs with the local profile (H2 and the demo data), or with
+rem   SPRING_PROFILES_ACTIVE when that is set. A profile is the name of an api\src\main\resources\application-<name>.yml.
+rem
 rem   set PORT=9090 before run.bat (or run.bat start) to use another port; set NO_BROWSER=1 to not open the browser. Tests are skipped when building;
 rem   run "mvnw.cmd package" to build with them.
 setlocal
@@ -16,12 +20,29 @@ if not defined PORT set "PORT=8080"
 if /i "%~1"=="help" goto help
 if /i "%~1"=="-h" goto help
 if /i "%~1"=="/?" goto help
-if /i "%~1"=="dev" goto dev
-if /i "%~1"=="start" goto start
-if not "%~1"=="" (
-    echo Unknown option: %~1
-    goto help
+set "MODE=build"
+if /i "%~1"=="dev" set "MODE=dev"
+if /i "%~1"=="start" set "MODE=start"
+if not "%MODE%"=="build" shift
+
+rem ---------- profiles: every remaining argument (cmd splits "a,b" into two, so both forms work) ----------
+set "PROFILES="
+:nextprofile
+if "%~1"=="" goto profilesdone
+if not exist "api\src\main\resources\application-%~1.yml" (
+    echo Unknown option or profile: %~1
+    call :help
+    exit /b 1
 )
+if defined PROFILES (set "PROFILES=%PROFILES%,%~1") else set "PROFILES=%~1"
+shift
+goto nextprofile
+:profilesdone
+if defined PROFILES set "SPRING_PROFILES_ACTIVE=%PROFILES%"
+if defined SPRING_PROFILES_ACTIVE (set "SHOWN_PROFILES=%SPRING_PROFILES_ACTIVE%") else set "SHOWN_PROFILES=local"
+echo Profile: %SHOWN_PROFILES%
+if "%MODE%"=="dev" goto dev
+if "%MODE%"=="start" goto start
 
 rem ---------- build ----------
 call :need java "a JDK 25 or newer" || exit /b 1
@@ -39,13 +60,17 @@ call :need java "a JDK 25 or newer" || exit /b 1
 set "JAR="
 for %%f in (api\target\omega-insights-api-*.jar) do set "JAR=%%f"
 if not defined JAR (
-    echo No build found in api\target. Run "run.bat" without options to build first.
+    echo No build found in api\target. Run "run.bat" without "start" to build first.
     exit /b 1
 )
 call :portfree %PORT% || exit /b 1
 echo.
 echo Starting Omega Insights on http://localhost:%PORT%   (Ctrl+C stops it)
-echo Sign in with u-admin (admin) or u-alex, u-sam, u-jordan (business users).
+if /i "%SHOWN_PROFILES%"=="local" (
+    echo Sign in with u-admin ^(admin^) or u-alex, u-sam, u-jordan ^(business users^).
+) else (
+    echo Sign in with a user id from the app_user table ^(the demo users exist only with the demo data^).
+)
 echo.
 rem Open the browser once the server answers, without holding up the server's own output.
 if not defined NO_BROWSER start "" /b powershell -NoProfile -Command "for ($i = 0; $i -lt 120; $i++) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 'http://localhost:%PORT%/api/settings' > $null; Start-Process 'http://localhost:%PORT%'; break } catch { Start-Sleep 1 } }"
@@ -76,14 +101,25 @@ exit /b 0
 
 :help
 echo.
-echo   run.bat            build (UI + API) and start on http://localhost:%PORT%
-echo   run.bat start      start the last build without building again
-echo   run.bat dev        hot reload: API and UI dev server in two new windows
+echo   run.bat [profiles]          build (UI + API) and start on http://localhost:%PORT%
+echo   run.bat start [profiles]    start the last build without building again
+echo   run.bat dev [profiles]      hot reload: API and UI dev server in two new windows
+echo.
+echo   profiles: Spring profiles, e.g. "run.bat local-mssql". Without one: local (H2 and the demo data),
+echo   or SPRING_PROFILES_ACTIVE when that is set. Available:
+for %%f in (api\src\main\resources\application-*.yml) do call :showprofile %%~nf
 echo.
 echo   set PORT=9090 first to use another port (not for dev); set NO_BROWSER=1 to not open the browser.
 exit /b 0
 
 rem ---------- helpers ----------
+:showprofile
+set "P=%~1"
+set "P=%P:application-=%"
+rem mssql is only the SQL Server settings the environment profiles share, not a profile to run on its own.
+if /i not "%P%"=="mssql" echo     %P%
+exit /b 0
+
 :need
 where %1 >nul 2>nul
 if errorlevel 1 (

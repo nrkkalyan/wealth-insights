@@ -1,0 +1,12 @@
+# prod: production. SQL Server (application-mssql.yml, which this profile pulls in): set OMEGA_DB_URL,
+# OMEGA_DB_USERNAME and OMEGA_DB_PASSWORD. Run with --spring.profiles.active=prod.
+spring:
+  liquibase:
+    # The common changesets only: no demo data.
+    contexts: prod
+
+# Widgets cannot be switched on or off from the web page, and the widget builder and editor are closed;
+# change widgets with a Liquibase changeset, e.g. UPDATE ui_widget SET enabled = TRUE WHERE widget_id = '...';
+omega:
+  widgets:
+    admin-enabled: false

@@ -2,6 +2,7 @@ package com.omega.insights;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.containsStringIgnoringCase;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -26,7 +27,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** The widget editor changes seeded widgets, so it gets a database of its own. */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:omega-editor-test;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = "omega.test.database=omega_editor_test")
 @AutoConfigureMockMvc
 @Import(AsAdmin.class)
 class WidgetEditorTests {
@@ -81,7 +82,7 @@ class WidgetEditorTests {
         w.put("dataQuery", "SELECT segment, COUNT(*) FROM no_such_table GROUP BY segment");
         send(post("/api/widget-editor/preview"), w)
                 .andExpect(jsonPath("$.data").value(nullValue()))
-                .andExpect(jsonPath("$.dataError").value(containsString("NO_SUCH_TABLE")))
+                .andExpect(jsonPath("$.dataError").value(containsStringIgnoringCase("no_such_table")))
                 .andExpect(jsonPath("$.detail.rows.length()").value(50));
 
         w.put("dataQuery", "SELECT name, segment FROM oi_customer");
@@ -102,7 +103,7 @@ class WidgetEditorTests {
         String sharedBefore = columns("top-customers");
         ObjectNode w = widget("top-customers");
         w.put("title", "Top 5 customers");
-        w.put("dataQuery", "SELECT * FROM oi_v_customer_row ORDER BY aum DESC, customer_id LIMIT 5");
+        w.put("dataQuery", "SELECT TOP 5 * FROM oi_v_customer_row ORDER BY aum DESC, customer_id");
         ArrayNode cols = (ArrayNode) w.get("tableColumns");
         while (cols.size() > 2) cols.remove(cols.size() - 1);
         ((ObjectNode) w.get("size")).put("minW", 5);
@@ -165,6 +166,40 @@ class WidgetEditorTests {
                 .value(hasItem("hbar")));
     }
 
+    /** Text columns are NVARCHAR and SQL literals N'...': text in any script survives a save, a query and an export. */
+    @Test
+    void keepsTextInEveryScript() throws Exception {
+        // Characters from the seed data, stored in queries.
+        mvc.perform(get("/api/widgets/active-accounts/data"))
+                .andExpect(jsonPath("$.caption").value(containsString(" dormant · ")));
+        mvc.perform(get("/api/widgets/unrealized-pnl/data"))
+                .andExpect(jsonPath("$.caption").value(org.hamcrest.Matchers.matchesPattern("[+−][0-9.]+% on cost")));
+
+        String title = "Konton · Λογαριασμοί · 账户 · حسابات 📈";
+        String caption = "Grüße — 日本語 ✓";
+        ObjectNode w = widget("active-accounts");
+        w.put("title", title);
+        w.put("dataQuery", "SELECT COUNT(*), N'" + caption + "' FROM oi_account");
+        send(put("/api/widget-editor/widgets/active-accounts"), w)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value(title));
+        assertThat(jdbc.queryForObject("SELECT title FROM ui_widget WHERE widget_id = 'active-accounts'", String.class))
+                .isEqualTo(title);
+        mvc.perform(get("/api/widgets/active-accounts/data")).andExpect(jsonPath("$.caption").value(caption));
+
+        // The exported changeset carries the text too.
+        String changeset = mvc.perform(get("/api/widget-editor/widgets/active-accounts/changeset"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        jdbc.update("UPDATE ui_widget SET title = 'x', data_query = 'SELECT 0' WHERE widget_id = 'active-accounts'");
+        String statements = Arrays.stream(changeset.split("\n")).filter(l -> !l.startsWith("--"))
+                .collect(Collectors.joining("\n"));
+        for (String sql : statements.split(";\n")) {
+            if (!sql.isBlank()) jdbc.execute(sql);
+        }
+        mvc.perform(get("/api/widget-editor/widgets/active-accounts")).andExpect(jsonPath("$.title").value(title));
+        mvc.perform(get("/api/widgets/active-accounts/data")).andExpect(jsonPath("$.caption").value(caption));
+    }
+
     @Test
     void formatsAndStatusesComeFromTheirTables() throws Exception {
         mvc.perform(get("/api/widget-editor/options"))
@@ -175,11 +210,11 @@ class WidgetEditorTests {
         ObjectNode w = widget("customer-count");
         w.put("valueFormat", "roman");
         send(put("/api/widget-editor/widgets/customer-count"), w).andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("number format")));
+                .andExpect(jsonPath("$.detail").value(containsString("number format")));
         w = widget("customer-count");
         w.putArray("statusBands").addObject().putNull("fromValue").put("status", "purple").put("label", "Odd");
         send(put("/api/widget-editor/widgets/customer-count"), w).andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("good, warning, critical")));
+                .andExpect(jsonPath("$.detail").value(containsString("good, warning, critical")));
         // The database refuses codes that are not in the lists, whatever writes them.
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
                 "UPDATE ui_widget SET value_format = 'roman' WHERE widget_id = 'customer-count'"))
@@ -208,13 +243,13 @@ class WidgetEditorTests {
         w.put("dataQuery", "SELECT name FROM oi_customer");
         send(put("/api/widget-editor/widgets/customers-by-segment"), w)
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("Widget query")));
+                .andExpect(jsonPath("$.detail").value(containsString("Widget query")));
 
         w = widget("customers-by-segment");
         ((ObjectNode) w.get("detailColumns").get(0)).put("key", "noSuchColumn");
         send(put("/api/widget-editor/widgets/customers-by-segment"), w)
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("noSuchColumn")));
+                .andExpect(jsonPath("$.detail").value(containsString("noSuchColumn")));
 
         w = widget("customers-by-segment");
         ((ObjectNode) w.get("size")).put("minW", 9).put("w", 4);
@@ -243,13 +278,13 @@ class WidgetEditorTests {
 
     private String firstUser() {
         return jdbc.queryForObject(
-                "SELECT d.user_id FROM app_user_default_widget d WHERE d.widget_id = 'top-customers' LIMIT 1",
+                "SELECT TOP 1 d.user_id FROM app_user_default_widget d WHERE d.widget_id = 'top-customers'",
                 String.class);
     }
 
     private String columns(String setId) {
         return String.join("|", jdbc.queryForList(
-                "SELECT column_key || ':' || header FROM ui_column_set_column WHERE column_set_id = ? ORDER BY position",
+                "SELECT CONCAT(column_key, ':', header) FROM ui_column_set_column WHERE column_set_id = ? ORDER BY position",
                 String.class, setId));
     }
 }

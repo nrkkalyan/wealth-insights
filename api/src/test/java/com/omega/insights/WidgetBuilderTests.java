@@ -56,7 +56,7 @@ class WidgetBuilderTests {
                 .andExpect(jsonPath("$.data.caption").value("60 customers"));
         postJson("/api/widget-builder/preview", """
                 {"source":"customers","visual":"kpi","aggregate":"count","filterField":"segment","filterValue":"HNW"}""")
-                .andExpect(jsonPath("$.sql").value(containsString("= 'HNW'")));
+                .andExpect(jsonPath("$.sql").value(containsString("= N'HNW'")));
         postJson("/api/widget-builder/preview", """
                 {"source":"holdings","visual":"bar","aggregate":"sum","measureField":"market_value",
                  "groupField":"asset_class","limit":3}""")

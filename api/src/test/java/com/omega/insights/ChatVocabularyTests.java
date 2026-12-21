@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * What used to be hard-coded and now comes from the database: the chat's other words for sources and fields, the
  * reply when nothing matches, and which value formats can be parts of a whole.
  */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:omega-vocabulary-test;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = "omega.test.database=omega_vocabulary_test")
 @AutoConfigureMockMvc
 @Import(AsAdmin.class)
 class ChatVocabularyTests {
@@ -82,15 +82,15 @@ class ChatVocabularyTests {
         change("""
                 {"sources": [{"code": "customers", "synonyms": ["client, buyer"]}]}""")
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("has a comma")));
+                .andExpect(jsonPath("$.detail").value(containsString("has a comma")));
         change("""
                 {"sources": [{"code": "customers", "synonyms": ["client", "Client"]}]}""")
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("listed twice")));
+                .andExpect(jsonPath("$.detail").value(containsString("listed twice")));
         change("""
                 {"sources": [{"code": "customers", "fields": [{"name": "no_such_field", "synonyms": ["x"]}]}]}""")
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("Unknown field")));
+                .andExpect(jsonPath("$.detail").value(containsString("Unknown field")));
         change("""
                 {"sources": [{"code": "planets", "synonyms": ["x"]}]}""")
                 .andExpect(status().isBadRequest());

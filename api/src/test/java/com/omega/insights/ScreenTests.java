@@ -25,7 +25,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /** A user's screens: named dashboards, each with its own widgets, that they add, rename, order and delete. */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:omega-screen-test;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = "omega.test.database=omega_screen_test")
 @AutoConfigureMockMvc
 @Import(AsAdmin.class)
 class ScreenTests {
@@ -137,10 +137,10 @@ class ScreenTests {
                 .andExpect(status().isOk());
         send(user, put("/api/users/" + user + "/screens/" + b), "{\"name\":\"accounts\"}")
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("already have a screen called accounts")));
+                .andExpect(jsonPath("$.detail").value(containsString("already have a screen called accounts")));
         send(user, put("/api/users/" + user + "/screens/" + b), "{\"name\":\"   \"}")
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("Give the screen a name")));
+                .andExpect(jsonPath("$.detail").value(containsString("Give the screen a name")));
         send(user, put("/api/users/" + user + "/screens/" + b), "{\"name\":\"" + "x".repeat(41) + "\"}")
                 .andExpect(status().isBadRequest());
 
@@ -162,7 +162,7 @@ class ScreenTests {
         }
         as(user, delete("/api/users/" + user + "/screens/" + after.getLast()))
                 .andExpect(status().isBadRequest())
-                .andExpect(status().reason(containsString("last screen")));
+                .andExpect(jsonPath("$.detail").value(containsString("last screen")));
     }
 
     @Test

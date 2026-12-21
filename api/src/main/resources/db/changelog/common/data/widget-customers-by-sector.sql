@@ -20,13 +20,13 @@ INSERT INTO ui_widget (widget_id, entity_code, sort_order, title, description, v
 ('customers-by-sector', 'Customer', 35, 'Customers by sector',
  'How many customers hold each instrument sector. Click a bar to see those customers and their exposure to it.',
  'hbar', 'number', 6, 8, 4, 6,
- $$SELECT sector, COUNT(*) AS customers
+ 'SELECT sector, COUNT(*) AS customers
    FROM oi_v_customer_sector_row
-   GROUP BY sector ORDER BY customers DESC, sector$$, NULL,
+   GROUP BY sector ORDER BY customers DESC, sector', NULL,
  'Customers by sector', 'customer-sector',
- $$SELECT * FROM oi_v_customer_sector_row
-   WHERE CAST(:category AS VARCHAR(100)) IS NULL OR sector = :category
-   ORDER BY sector, exposure DESC, customer_id$$);
+ 'SELECT * FROM oi_v_customer_sector_row
+   WHERE CAST(:category AS NVARCHAR(100)) IS NULL OR sector = :category
+   ORDER BY sector, exposure DESC, customer_id');
 
 --rollback DELETE FROM app_dashboard_widget WHERE widget_id = 'customers-by-sector';
 --rollback DELETE FROM ui_widget WHERE widget_id = 'customers-by-sector';

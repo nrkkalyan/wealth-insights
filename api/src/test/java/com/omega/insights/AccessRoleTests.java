@@ -52,7 +52,7 @@ class AccessRoleTests {
             mvc.perform(request.with(signedInAs(BUSINESS))).andExpect(status().isForbidden());
         }
         mvc.perform(get("/api/widget-builder/options").with(signedInAs(BUSINESS)))
-                .andExpect(status().reason(containsString("Only admins")));
+                .andExpect(jsonPath("$.detail").value(containsString("Only admins")));
     }
 
     @Test

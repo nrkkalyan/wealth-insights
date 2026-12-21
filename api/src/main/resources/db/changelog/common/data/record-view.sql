@@ -12,9 +12,9 @@ INSERT INTO ui_column_set (column_set_id, description) VALUES
 
 INSERT INTO ui_record_view (code, entity_code, title_column, subtitle_column, header_query, header_column_set) VALUES
     ('customer', 'Customer', 'name', 'customer_id',
-     $$SELECT * FROM oi_v_customer_row WHERE customer_id = :id$$, 'customer-profile'),
+     'SELECT * FROM oi_v_customer_row WHERE customer_id = :id', 'customer-profile'),
     ('account', 'Account', 'account_id', 'customer',
-     $$SELECT * FROM oi_v_account_row WHERE account_id = :id$$, 'account-profile');
+     'SELECT * FROM oi_v_account_row WHERE account_id = :id', 'account-profile');
 
 INSERT INTO ui_column_set_column (column_set_id, position, column_key, header, value_format, link_view, link_key) VALUES
     ('customer-profile',    1, 'segment',             'Segment',              NULL,             NULL,       NULL),
@@ -63,23 +63,23 @@ INSERT INTO ui_column_set_column (column_set_id, position, column_key, header, v
 
 INSERT INTO ui_record_view_section (view_code, position, title, visual, value_format, column_set, section_query) VALUES
     ('customer', 1, 'Accounts', 'table', NULL, 'customer-accounts',
-     $$SELECT * FROM oi_v_account_row WHERE customer_id = :id ORDER BY aum DESC, account_id$$),
+     'SELECT * FROM oi_v_account_row WHERE customer_id = :id ORDER BY aum DESC, account_id'),
     ('customer', 2, 'Allocation by asset class', 'donut', 'currency', NULL,
-     $$SELECT asset_class, SUM(market_value) FROM oi_v_holding_row WHERE customer_id = :id
-       GROUP BY asset_class ORDER BY 2 DESC$$),
+     'SELECT asset_class, SUM(market_value) FROM oi_v_holding_row WHERE customer_id = :id
+       GROUP BY asset_class ORDER BY 2 DESC'),
     ('customer', 3, 'Portfolios', 'table', NULL, 'customer-portfolios',
-     $$SELECT p.* FROM oi_v_portfolio_row p JOIN oi_account a ON a.account_id = p.account_id
-       WHERE a.customer_id = :id ORDER BY p.market_value DESC, p.portfolio_id$$),
+     'SELECT p.* FROM oi_v_portfolio_row p JOIN oi_account a ON a.account_id = p.account_id
+       WHERE a.customer_id = :id ORDER BY p.market_value DESC, p.portfolio_id'),
     ('customer', 4, 'Top 10 holdings', 'table', NULL, 'record-holdings',
-     $$SELECT * FROM oi_v_holding_row WHERE customer_id = :id ORDER BY market_value DESC, holding_id LIMIT 10$$),
+     'SELECT TOP 10 * FROM oi_v_holding_row WHERE customer_id = :id ORDER BY market_value DESC, holding_id'),
 
     ('account', 1, 'Portfolios', 'table', NULL, 'account-portfolios',
-     $$SELECT * FROM oi_v_portfolio_row WHERE account_id = :id ORDER BY market_value DESC, portfolio_id$$),
+     'SELECT * FROM oi_v_portfolio_row WHERE account_id = :id ORDER BY market_value DESC, portfolio_id'),
     ('account', 2, 'Allocation by asset class', 'donut', 'currency', NULL,
-     $$SELECT asset_class, SUM(market_value) FROM oi_v_holding_row WHERE account_id = :id
-       GROUP BY asset_class ORDER BY 2 DESC$$),
+     'SELECT asset_class, SUM(market_value) FROM oi_v_holding_row WHERE account_id = :id
+       GROUP BY asset_class ORDER BY 2 DESC'),
     ('account', 3, 'Holdings', 'table', NULL, 'record-holdings',
-     $$SELECT * FROM oi_v_holding_row WHERE account_id = :id ORDER BY market_value DESC, holding_id$$);
+     'SELECT * FROM oi_v_holding_row WHERE account_id = :id ORDER BY market_value DESC, holding_id');
 
 -- Existing tables link their customer and account columns to the views.
 UPDATE ui_column_set_column SET link_view = 'customer', link_key = 'customerId'

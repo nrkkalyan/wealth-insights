@@ -75,7 +75,7 @@ class RecordViewTests {
                         {"source":"accounts","visual":"table","tableColumns":["customer","aum"],"limit":3}"""))
                 .andExpect(jsonPath("$.data.columns[0].link.view").value("customer"))
                 .andExpect(jsonPath("$.data.rows[0].customerId").isString())
-                .andExpect(jsonPath("$.sql").value(org.hamcrest.Matchers.startsWith("SELECT customer, aum, customer_id, account_id ")));
+                .andExpect(jsonPath("$.sql").value(org.hamcrest.Matchers.startsWith("SELECT TOP 3 customer, aum, customer_id, account_id ")));
     }
 
     @Test

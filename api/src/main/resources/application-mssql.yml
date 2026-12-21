@@ -1,0 +1,14 @@
+# SQL Server, shared by the dev, aite, test, preprod and prod profiles (spring.profiles.group in application.yml);
+# not meant to be activated on its own. No demo data: each environment sets its own Liquibase context, never "mock".
+#
+# The connection comes from environment variables, so no host name or password is kept in the code:
+#   OMEGA_DB_URL       e.g. jdbc:sqlserver://dbhost:1433;databaseName=omega_insights;encrypt=true;trustServerCertificate=false
+#   OMEGA_DB_USERNAME
+#   OMEGA_DB_PASSWORD
+# The application does not start when one of them is missing.
+spring:
+  datasource:
+    url: ${OMEGA_DB_URL}
+    username: ${OMEGA_DB_USERNAME}
+    password: ${OMEGA_DB_PASSWORD}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver

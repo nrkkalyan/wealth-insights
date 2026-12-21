@@ -8,7 +8,7 @@ INSERT INTO ui_column_set (column_set_id, description) VALUES
 
 INSERT INTO ui_record_view (code, entity_code, title_column, subtitle_column, header_query, header_column_set) VALUES
     ('instrument', 'Instrument', 'name', 'ticker',
-     $$SELECT * FROM oi_v_instrument_row WHERE instrument_id = :id$$, 'instrument-profile');
+     'SELECT * FROM oi_v_instrument_row WHERE instrument_id = :id', 'instrument-profile');
 
 INSERT INTO ui_column_set_column (column_set_id, position, column_key, header, value_format, link_view, link_key) VALUES
     ('instrument-profile',   1, 'assetClass',    'Asset class',    NULL,             NULL,       NULL),
@@ -27,10 +27,10 @@ INSERT INTO ui_column_set_column (column_set_id, position, column_key, header, v
 
 INSERT INTO ui_record_view_section (view_code, position, title, visual, value_format, column_set, section_query) VALUES
     ('instrument', 1, 'Positions', 'table', NULL, 'instrument-positions',
-     $$SELECT * FROM oi_v_holding_row WHERE instrument_id = :id ORDER BY market_value DESC, holding_id$$),
+     'SELECT * FROM oi_v_holding_row WHERE instrument_id = :id ORDER BY market_value DESC, holding_id'),
     ('instrument', 2, 'Exposure by customer segment', 'donut', 'currency', NULL,
-     $$SELECT c.segment, SUM(h.market_value) FROM oi_v_holding_row h JOIN oi_customer c ON c.customer_id = h.customer_id
-       WHERE h.instrument_id = :id GROUP BY c.segment ORDER BY 2 DESC$$);
+     'SELECT c.segment, SUM(h.market_value) FROM oi_v_holding_row h JOIN oi_customer c ON c.customer_id = h.customer_id
+       WHERE h.instrument_id = :id GROUP BY c.segment ORDER BY 2 DESC');
 
 -- Instrument tables open the instrument from any row.
 UPDATE ui_column_set SET row_link_view = 'instrument', row_link_key = 'instrumentId'

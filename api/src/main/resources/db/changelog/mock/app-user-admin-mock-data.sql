@@ -3,7 +3,7 @@
 --changeset omega-insights:data-app-user-admin logicalFilePath:db/changelog/data/app-user-admin.sql
 --comment: A demo admin (fictional), who manages widgets. The other demo users stay business users.
 INSERT INTO app_user (id, name, role, initials, dashboard_initialized, access_role) VALUES
-    ('u-admin', 'Robin Berg', 'Dashboard Administrator', 'RB', FALSE, 'admin');
+    ('u-admin', 'Robin Berg', 'Dashboard Administrator', 'RB', 0, 'admin');
 
 INSERT INTO app_user_default_widget (user_id, position, widget_id) VALUES
     ('u-admin', 0, 'customer-count'),

@@ -16,8 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Signing in and out. For now a user signs in with their user id alone; SSO will take the place of
- * {@link #signIn}, and everything else stays as it is.
+ * Signing in and out. With omega.auth.mode=login a user signs in with their user id alone; with token (the ninaa
+ * profile) the single sign-on's token says who they are, and {@link #signIn} is refused. {@link #current} answers in
+ * both.
  */
 @RestController
 @RequestMapping("/api/session")
@@ -41,6 +42,10 @@ public class SessionController {
 
     @PostMapping
     public UserDto signIn(@Valid @RequestBody SignInRequest request) {
+        if (currentUser.tokenSignIn()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Signing in with a user id is off here: sign-in is through the single sign-on");
+        }
         String userId = request.userId().strip();
         if (!currentUser.exists(userId)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user id: " + userId);

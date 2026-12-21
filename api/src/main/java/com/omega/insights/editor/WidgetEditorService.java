@@ -208,8 +208,9 @@ public class WidgetEditorService {
                 }
             }
             // Dashboards keep their layout, but no widget may be smaller than its new minimum.
-            jdbc.update("UPDATE app_dashboard_widget SET w = GREATEST(w, ?), h = GREATEST(h, ?) WHERE widget_id = ?",
-                    s.minW(), s.minH(), id);
+            // CASE, not GREATEST: SQL Server has GREATEST only from 2022.
+            jdbc.update("UPDATE app_dashboard_widget SET w = CASE WHEN w < ? THEN ? ELSE w END, h = CASE WHEN h < ? THEN ? ELSE h END WHERE widget_id = ?",
+                    s.minW(), s.minH(), s.minW(), s.minH(), id);
         });
         return read(id);
     }
@@ -299,7 +300,7 @@ public class WidgetEditorService {
                 .append("    detail_title = ").append(literal(e.detailTitle()))
                 .append(", detail_column_set = ").append(literal(d.detailColumnSet())).append(",\n")
                 .append("    detail_query = ").append(literal(e.detailQuery()))
-                .append(", additive = ").append(Boolean.TRUE.equals(e.additive()) ? "TRUE" : "FALSE").append('\n')
+                .append(", additive = ").append(Boolean.TRUE.equals(e.additive()) ? "1" : "0").append('\n')
                 .append("WHERE widget_id = ").append(literal(id)).append(";\n\n");
         sql.append("DELETE FROM ui_widget_status_band WHERE widget_id = ").append(literal(id)).append(";\n");
         if ("kpi".equals(dataKind) && !e.statusBands().isEmpty()) {
@@ -314,8 +315,9 @@ public class WidgetEditorService {
             sql.append(String.join(",\n", rows)).append(";\n");
         }
         sql.append('\n');
-        sql.append("UPDATE app_dashboard_widget SET w = GREATEST(w, ").append(s.minW()).append("), h = GREATEST(h, ")
-                .append(s.minH()).append(") WHERE widget_id = ").append(literal(id)).append(";\n\n");
+        sql.append("UPDATE app_dashboard_widget SET w = CASE WHEN w < ").append(s.minW()).append(" THEN ")
+                .append(s.minW()).append(" ELSE w END, h = CASE WHEN h < ").append(s.minH()).append(" THEN ")
+                .append(s.minH()).append(" ELSE h END WHERE widget_id = ").append(literal(id)).append(";\n\n");
         sql.append("-- To undo, export the widget as it should be and apply that as a new changeset.\n");
         sql.append("--rollback not required\n");
         return sql.toString();
@@ -518,7 +520,8 @@ public class WidgetEditorService {
     }
 
     static String literal(String value) {
-        return value == null ? "NULL" : "'" + value.replace("'", "''") + "'";
+        // N'...': a Unicode (NVARCHAR) literal, so SQL Server keeps every character; H2 reads it as a plain string.
+        return value == null ? "NULL" : "N'" + value.replace("'", "''") + "'";
     }
 
     private static ResponseStatusException bad(String message) {

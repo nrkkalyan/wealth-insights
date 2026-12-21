@@ -21,9 +21,14 @@ interface Props {
   user: AppUser;
   /** The user is an admin and widget admin is on here: the widget builder is offered. */
   admin: boolean;
+  /**
+   * With the single sign-on: where Sign out sends the browser (its logout page), or null for no Sign out, as the
+   * application cannot end a sign-on session itself. Undefined with the login page: Sign out ends the server session.
+   */
+  signOutTo?: string | null;
 }
 
-export function AppHeader({ appName, user, admin }: Props) {
+export function AppHeader({ appName, user, admin, signOutTo }: Props) {
   const queryClient = useQueryClient();
   const saveNow = useDashboardStore((s) => s.saveNow);
   const clearDashboard = useDashboardStore((s) => s.clear);
@@ -122,20 +127,26 @@ export function AppHeader({ appName, user, admin }: Props) {
             <Menu.Label id="app-header-user-menu-label">
               Signed in as {user.id} · {user.accessRoleLabel}
             </Menu.Label>
-            <Menu.Item
-              leftSection={<IconLogout2 size={14} />}
-              onClick={async () => {
-                // Save what is pending while still signed in; then sign out and forget what this user loaded.
-                await saveNow();
-                await signOut().catch(() => undefined);
-                // What this user loaded is forgotten by App once the login page shows (see forgetSignedInData).
-                queryClient.setQueryData(SESSION_KEY, null);
-                clearDashboard();
-                setPage('dashboard');
-              }}
-            >
-              Sign out
-            </Menu.Item>
+            {signOutTo !== null && (
+              <Menu.Item
+                leftSection={<IconLogout2 size={14} />}
+                onClick={async () => {
+                  // Save what is pending while still signed in; then sign out and forget what this user loaded.
+                  await saveNow();
+                  if (signOutTo) {
+                    window.location.assign(signOutTo);
+                    return;
+                  }
+                  await signOut().catch(() => undefined);
+                  // What this user loaded is forgotten by App once the login page shows (see forgetSignedInData).
+                  queryClient.setQueryData(SESSION_KEY, null);
+                  clearDashboard();
+                  setPage('dashboard');
+                }}
+              >
+                Sign out
+              </Menu.Item>
+            )}
           </Menu.Dropdown>
         </Menu>
       </Group>

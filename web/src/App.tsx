@@ -2,9 +2,9 @@ import { Alert, AppShell, Button, Center, Group, Loader, Text, Title } from '@ma
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, type ReactNode } from 'react';
-import { setOnUnauthorized } from './api/client';
+import { ApiError, setOnUnauthorized } from './api/client';
 import { SESSION_KEY, useSession } from './api/sessionApi';
-import { useSettings, type AppSettings } from './api/settingsApi';
+import { isTokenSignIn, useSettings, type AppSettings } from './api/settingsApi';
 import type { AppUser } from './api/userApi';
 import { useWidgetCatalog, useWidgetEntities } from './api/widgetApi';
 import { AppHeader } from './components/AppHeader';
@@ -19,12 +19,16 @@ import { ChatResultCard } from './components/chat/ChatResultCard';
 import { WidgetCatalog } from './components/WidgetCatalog';
 import { WidgetEditorPage } from './components/editor/WidgetEditorPage';
 import { LoginPage } from './components/login/LoginPage';
+import { SsoPage } from './components/login/SsoPage';
 import { useChatStore } from './state/chatStore';
 import { useDashboardStore } from './state/dashboardStore';
 import { useUiStore } from './state/uiStore';
 import { useWidgetAdmin } from './state/useWidgetAdmin';
 
-/** The login page until someone is signed in, then their dashboard. */
+/**
+ * The login page until someone is signed in, then their dashboard. With the single sign-on (auth.mode token) there
+ * is no login page: the token says who is signed in, and SsoPage explains when it is missing or gives no access.
+ */
 export default function App() {
   const queryClient = useQueryClient();
   const settings = useSettings();
@@ -44,9 +48,14 @@ export default function App() {
     if (signedOut) forgetSignedInData(queryClient);
   }, [signedOut, queryClient]);
 
-  const startupError = settings.error ?? session.error;
+  // 403 from /api/session: the single sign-on's token gives no access to the application.
+  const noAccess = session.error instanceof ApiError && session.error.status === 403 ? session.error.message : null;
+  const startupError = settings.error ?? (noAccess ? null : session.error);
   if (startupError) return <StartupError message={startupError.message} />;
   if (!settings.data || session.isPending) return <StartupLoading />;
+  if (noAccess || (!session.data && isTokenSignIn(settings.data))) {
+    return <SsoPage appName={settings.data['app.name']} noAccess={noAccess ?? undefined} />;
+  }
   if (!session.data) return <LoginPage appName={settings.data['app.name']} />;
   return <SignedInApp user={session.data} settings={settings.data} />;
 }
@@ -94,11 +103,20 @@ function SignedInApp({ user, settings }: { user: AppUser; settings: AppSettings 
     <AppShell
       id="app-shell"
       header={{ height: 64 }}
-      navbar={{ width: 360, breakpoint: 'sm', collapsed: { desktop: !chatShown, mobile: !chatShown } }}
+      navbar={{
+        width: 360,
+        breakpoint: 'sm',
+        collapsed: { desktop: !chatShown, mobile: !chatShown },
+      }}
       padding="lg"
     >
       <AppShell.Header id="app-header">
-        <AppHeader appName={settings['app.name']} user={user} admin={admin} />
+        <AppHeader
+          appName={settings['app.name']}
+          user={user}
+          admin={admin}
+          signOutTo={isTokenSignIn(settings) ? (settings['auth.logout-url'] ?? null) : undefined}
+        />
       </AppShell.Header>
       <AppShell.Navbar id="app-chat-navbar">{chatShown && <ChatPanel />}</AppShell.Navbar>
       <AppShell.Main id="app-main" className="main">
@@ -152,7 +170,9 @@ function SignedInApp({ user, settings }: { user: AppUser; settings: AppSettings 
 
 /** Drops every cached answer except the settings and who is signed in, which do not depend on the user. */
 function forgetSignedInData(queryClient: QueryClient) {
-  queryClient.removeQueries({ predicate: (q) => !['settings', 'session'].includes(String(q.queryKey[0])) });
+  queryClient.removeQueries({
+    predicate: (q) => !['settings', 'session'].includes(String(q.queryKey[0])),
+  });
 }
 
 function StartupError({ message }: { message: string }): ReactNode {

@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /** A database built as in prod: the common changesets only, no mock data. */
 @SpringBootTest(properties = {
         "spring.liquibase.contexts=prod",
-        "spring.datasource.url=jdbc:h2:mem:omega-prod-changelog;DB_CLOSE_DELAY=-1"})
+        "omega.test.database=omega_prod_changelog"})
 @AutoConfigureMockMvc
 class ProdChangelogTests {
 
@@ -64,7 +64,7 @@ class ProdChangelogTests {
                 INSERT INTO app_user (id, name, role, initials, access_role)
                 VALUES ('u-prod-check', 'Prod Check', 'Advisor', 'PC', 'business')""");
         try {
-            for (String id : jdbc.queryForList("SELECT widget_id FROM ui_widget WHERE enabled", String.class)) {
+            for (String id : jdbc.queryForList("SELECT widget_id FROM ui_widget WHERE enabled = 1", String.class)) {
                 mvc.perform(get("/api/widgets/" + id + "/data").with(signedInAs("u-prod-check")))
                         .andExpect(status().isOk());
             }

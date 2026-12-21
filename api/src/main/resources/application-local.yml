@@ -1,0 +1,20 @@
+# local: a developer's machine, and the default profile (no profile given). An H2 file database with the demo data.
+# Liquibase (db/changelog) creates the schema and loads the seed and demo data on first start; dashboards survive
+# restarts. Delete the ./data folder (relative to where the app is started) to start over.
+spring:
+  datasource:
+    # H2 in its MSSQLServer mode, so the SQL that runs on SQL Server in the other environments runs here too.
+    url: jdbc:h2:file:./data/omega-insights;AUTO_SERVER=TRUE;MODE=MSSQLServer;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE
+    username: sa
+    password: ""
+  liquibase:
+    # The common changesets and the demo data (db/changelog/mock).
+    contexts: mock
+  # The H2 web console at /h2-console (JDBC URL as above, user sa, no password).
+  h2:
+    console:
+      enabled: true
+
+omega:
+  widgets:
+    admin-enabled: true

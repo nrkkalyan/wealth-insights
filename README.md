@@ -17,6 +17,8 @@ A Maven multi-module build. The root `pom.xml` is the parent of both modules and
 run.bat          :: build the UI and the API, start on http://localhost:8080 and open the browser
 run.bat start    :: start the last build without building again
 run.bat dev      :: hot reload: API and UI dev server in two new windows (UI on http://localhost:5173)
+run.bat local-mssql   :: any of them with Spring profiles after it (see Profiles), e.g. run.bat start local-mssql
+run.bat help          :: the options and the profiles there are
 ```
 
 `set PORT=9090` first to use another port, and `set NO_BROWSER=1` to not open the browser. The build skips the
@@ -49,11 +51,69 @@ java -jar api/target/omega-insights-api-0.0.1-SNAPSHOT.jar
 
 - `-DskipTests` skips the tests (API and UI unit tests); `-Dweb.skip=true` skips the npm build and its tests (the UI
   is then left out). `-Pe2e` also runs the end-to-end tests against the jar (see Tests).
-- The database is created in `./data` relative to where you run `java -jar`.
+- The database is created in `./data` relative to where you run `java -jar` (the `local` profile; see Profiles).
 - Stop `npm run dev` before packaging on Windows, since it can lock files in `web/node_modules`.
 - **Company mirrors:** npm packages come from the `registry` in `web/.npmrc`. That is the one place to change it,
   and it works for plain npm and for the Maven build. `package-lock.json` needs no change. The build downloads Node
   itself from `node.download.root` in the root `pom.xml`; set it in the pom, or pass `-Dnode.download.root=<url>`.
+
+## Profiles
+
+The settings are in `api/src/main/resources`: `application.yml` holds what every environment shares, and each
+profile adds its own `application-<profile>.yml`.
+
+| Profile | Database | Demo data | Widget admin (builder, editor, On/Off) |
+|---|---|---|---|
+| `local` (the default: no profile given) | H2 file in `./data`, H2 console at `/h2-console` | yes (Liquibase context `mock`) | on |
+| `local-mssql` | SQL Server on your machine (`localhost:1433`, database `omega_insights`, user `omegauser`) | yes | on |
+| `dev`, `aite`, `test` | SQL Server | no | on |
+| `preprod`, `prod` | SQL Server | no | off |
+| `ninaa` (added to one of the above, e.g. `dev,ninaa`) | that profile's | that profile's | that profile's |
+
+- Choose one with `--spring.profiles.active=prod`, `SPRING_PROFILES_ACTIVE=prod`, or after `run.bat`
+  (`run.bat local-mssql`, `run.bat start prod`, `run.bat dev dev`). Without one, `run.bat`, `mvnw spring-boot:run`
+  and a plain `java -jar` run `local`.
+- The SQL Server profiles each pull in `application-mssql.yml` (`spring.profiles.group` in `application.yml`), which
+  reads the connection from environment variables, so no host or password is in the code: `OMEGA_DB_URL` (e.g.
+  `jdbc:sqlserver://dbhost:1433;databaseName=omega_insights;encrypt=true`), `OMEGA_DB_USERNAME`,
+  `OMEGA_DB_PASSWORD`. Without them the application does not start.
+- `local-mssql` runs on a SQL Server installed on your machine (`localhost:1433`, database `omega_insights`, login
+  `omegauser`), with the common changesets only (no demo users: add one to `app_user` to sign in). The URL, user and
+  password can be overridden with the same variables. The comment at the top of `application-local-mssql.yml` has
+  the SQL that creates the database and the login. Run it with `run.bat local-mssql`.
+- **Sign-in.** Without `ninaa`, users sign in on the login page with a user id (`omega.auth.mode: login`). With
+  `ninaa` (`application-ninaa.yml`, `omega.auth.mode: token`) the single sign-on in front of the application puts a
+  signed JWT on every request, in `Authorization: Bearer ...` or the `JWT` or `OmegaToken` header, and there is no
+  login page:
+  - the token's signature and expiry are checked with the key from `OMEGA_JWT_JWKS_URI`, `OMEGA_JWT_PUBLIC_KEY`
+    (PEM text or file) or `OMEGA_JWT_SECRET` (exactly one; the application does not start otherwise), and its issuer
+    and audience with `OMEGA_JWT_ISSUER` / `OMEGA_JWT_AUDIENCE` when set;
+  - `Iv-User` is the user id; a user is added to `app_user` on their first visit;
+  - `Iv-Groups` gives the access role, read again on every request: `omega_insights_admin` makes an admin,
+    `omega_insights_user` a business user, neither: 403, no access;
+  - no valid token: 401, and the page says to reload (through the sign-on). Sign out goes to `OMEGA_LOGOUT_URL`, or
+    is not offered without it.
+  `ninaa` holds only these settings, so run it with a profile that has the database: `run.bat local-mssql ninaa`,
+  `--spring.profiles.active=dev,ninaa`. The code is in `api/.../access` (`TokenSignIn`, `AuthProperties`); everything
+  else asks `CurrentUser` who is calling, whichever way they signed in.
+- **Access checks.** `AuthFilter` sees every request before the rest of the application, and is closed by default:
+  only the page itself (GET of anything outside `/api` and `/actuator`), `/api/settings`, `/api/session`,
+  `/actuator/health` and the local `/h2-console` are open; everything else needs a signed-in user (401, or 403 for a
+  token that gives no access). Requests that manage widgets (builder, editor, On/Off, the chat's suggestions and
+  vocabulary) also need an admin where widget admin is on (403); their controllers check that again.
+- Each SQL Server profile runs Liquibase with its own name as the context (`dev`, ..., `prod`), so the common
+  changesets run and the demo data (context `mock`) never does.
+- **One SQL for both databases.** The changesets, the SQL stored in the database (widget and record view queries) and
+  the SQL in the Java code are written so SQL Server runs them, and H2 runs in its MSSQLServer mode
+  (`MODE=MSSQLServer;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE` in every H2 URL) so it runs the same
+  SQL. Where the two need different words, a Liquibase property in `db.changelog-master.yaml` gives each its own
+  (views start with `${create_or_replace_view}`). [AGENTS.md](AGENTS.md) lists what to write and what to avoid.
+- **Text is Unicode.** Every text column is `NVARCHAR`, and SQL literals with characters beyond ASCII are written
+  `N'...'`, so names and labels in any script (UTF-8 data) are kept on SQL Server whatever the database's collation.
+- An H2 database made before this (`./data`) cannot be opened in the new mode and its changesets changed: delete
+  `./data` (and `api/data`) once; it is rebuilt with the demo data on the next start.
+- The tests run with `local`, and `api/src/test/resources/application-local.yml` replaces the main one there: an
+  in-memory H2 database with the demo data. The rest of `application.yml` applies to the tests as it does to the app.
 
 ## API
 
@@ -161,9 +221,9 @@ Everything the page shows comes from the database: the schema and all seed data 
 | `common/data/` | What production needs: reference data (`segment.sql`, `risk-profile.sql`, ...), settings, the widget catalog, builder options, record views, access roles | every environment |
 | `mock/` | Demo data only (inserts, no tables), each file named `*-mock-data.sql`: instruments, customers, accounts, portfolios, holdings, monthly AUM, the demo users and their default widgets | only with the `mock` context |
 
-The mock includes in `db.changelog-master.yaml` carry `contextFilter: mock`. `application.properties` runs with
-`spring.liquibase.contexts=mock`; the prod profile sets `prod`, so a prod database gets the common changesets and
-no demo data (prod users and data come from elsewhere). Each changeset names the path it was first applied under
+The mock includes in `db.changelog-master.yaml` carry `contextFilter: mock`. The `local` profile
+(`application-local.yml`) runs with `spring.liquibase.contexts: mock`; the other profiles set their own name, so
+their databases get the common changesets and no demo data (their users and data come from elsewhere). Each changeset names the path it was first applied under
 (`logicalFilePath:` on its `--changeset` line), so databases created before the files moved are not re-run; keep
 that attribute if a file moves again. A new changeset goes in `common/` (or `mock/` with `contextFilter: mock` on
 its include) and needs no `logicalFilePath`.
@@ -193,10 +253,9 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   (`SessionController` and `CurrentUser`).
 - **Switching widgets on and off.** `ui_widget.enabled` decides whether a widget is live. A disabled widget is hidden
   from the catalog and from every dashboard (its place on a dashboard is kept and comes back when it is re-enabled),
-  and its data endpoints answer 404. Where `omega.widgets.admin-enabled=true` (the default, for dev and test) the
-  "Add widget" panel shows admins an On/Off switch on every widget. The `prod` profile
-  (`--spring.profiles.active=prod`, see `application-prod.properties`) turns that off, and the H2 console with it;
-  there a widget is released with a changeset, e.g. `UPDATE ui_widget SET enabled = TRUE WHERE widget_id = '...';`.
+  and its data endpoints answer 404. Where `omega.widgets.admin-enabled` is on (the `local`, `dev`, `aite` and `test`
+  profiles) the "Add widget" panel shows admins an On/Off switch on every widget. In `preprod` and `prod` it is off
+  (see Profiles); there a widget is released with a changeset, e.g. `UPDATE ui_widget SET enabled = TRUE WHERE widget_id = '...';`.
   A new widget can be added with `enabled = FALSE`, tested in a test environment by switching it on there, then
   released to prod with that changeset.
 - **Custom widgets (widget builder).** For admins, where widget admin is on, the header has a *Widget builder* button. It opens
@@ -272,7 +331,7 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
 
 The database is an H2 file in `data/` under the folder the API runs from (`api/data/` with `spring-boot:run`).
 Delete that folder to rebuild it from the changelog and reset every dashboard.
-The H2 console is at http://localhost:8080/h2-console (JDBC URL `jdbc:h2:file:./data/omega-insights`, user `sa`).
+The H2 console is at http://localhost:8080/h2-console (JDBC URL `jdbc:h2:file:./data/omega-insights;AUTO_SERVER=TRUE;MODE=MSSQLServer;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE`, user `sa`).
 
 ## Tests
 
@@ -299,6 +358,9 @@ cd web && npm run e2e           # end-to-end tests (Playwright) in Chromium agai
   (`npx playwright install chromium`, which `-Pe2e` does by itself). From npm a run takes 1–2 minutes (the API is
   compiled first); against the jar about 30 seconds. `npm run e2e:ui` runs them in Playwright's UI, and
   `npm run e2e:report` shows the last report, with a trace of each failed test.
+- **Database**: all tests run on H2 in its MSSQLServer mode; SQL Server is used only by the running application.
+  H2 accepts some SQL that SQL Server refuses (`TRUE`, `||`, a bare `WHERE enabled`), so follow the SQL rules in
+  [AGENTS.md](AGENTS.md) and try a SQL change on a SQL Server (the `dev` profile) before it goes further.
 - **In the Maven build**: lint (`npm run lint`: oxlint, the container-id check of [AGENTS.md](AGENTS.md) and a check
   that `.github/copilot-instructions.md` is a copy of it) and the unit tests run in every build of `web`, after `npm run build` (so `./mvnw test` alone
   does not run them, as it runs no npm). The end-to-end tests run only with `-Pe2e`, in the `api` module's

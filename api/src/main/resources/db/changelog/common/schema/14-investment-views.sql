@@ -5,7 +5,7 @@
 
 --changeset omega-insights:view-portfolio-row runOnChange:true
 --comment: One row per portfolio with its customer, number of positions and market value
-CREATE OR REPLACE VIEW oi_v_portfolio_row AS
+${create_or_replace_view} oi_v_portfolio_row AS
 SELECT p.portfolio_id,
        p.account_id,
        p.name,
@@ -24,7 +24,7 @@ LEFT JOIN oi_customer c ON c.customer_id = a.customer_id;
 
 --changeset omega-insights:view-account-row runOnChange:true
 --comment: One row per account with its customer and AUM (the market value of its portfolios)
-CREATE OR REPLACE VIEW oi_v_account_row AS
+${create_or_replace_view} oi_v_account_row AS
 SELECT a.account_id,
        a.customer_id,
        COALESCE(c.name, a.customer_id)                                            AS customer,
@@ -41,7 +41,7 @@ LEFT JOIN oi_customer c ON c.customer_id = a.customer_id;
 
 --changeset omega-insights:view-customer-row runOnChange:true
 --comment: One row per customer with their number of accounts and AUM
-CREATE OR REPLACE VIEW oi_v_customer_row AS
+${create_or_replace_view} oi_v_customer_row AS
 SELECT c.customer_id,
        c.name,
        c.segment,
@@ -58,7 +58,7 @@ FROM oi_customer c;
 
 --changeset omega-insights:view-instrument-row runOnChange:true
 --comment: One row per instrument with how many hold it and the market value held (exposure)
-CREATE OR REPLACE VIEW oi_v_instrument_row AS
+${create_or_replace_view} oi_v_instrument_row AS
 SELECT i.instrument_id,
        i.ticker,
        i.name,
@@ -76,7 +76,7 @@ FROM oi_instrument i;
 
 --changeset omega-insights:view-customer-sector-row runOnChange:true
 --comment: What each customer holds per instrument sector: one row per customer and sector they hold, with the share of the customer's holdings that sector makes up. A customer holding several sectors has several rows.
-CREATE OR REPLACE VIEW oi_v_customer_sector_row AS
+${create_or_replace_view} oi_v_customer_sector_row AS
 SELECT x.customer_id,
        x.customer,
        x.segment,
@@ -102,7 +102,7 @@ JOIN (SELECT a.customer_id, SUM(h.market_value) AS total
 
 --changeset omega-insights:view-concentrated-portfolio runOnChange:true
 --comment: Portfolios where one position is more than the concentration limit (app_setting risk.concentration-limit) of the portfolio's value
-CREATE OR REPLACE VIEW oi_v_concentrated_portfolio AS
+${create_or_replace_view} oi_v_concentrated_portfolio AS
 SELECT p.portfolio_id
 FROM oi_v_portfolio_row p
 WHERE p.market_value > 0
@@ -110,7 +110,7 @@ WHERE p.market_value > 0
               FROM oi_holding h
               JOIN app_setting s ON s.setting_key = 'risk.concentration-limit'
               WHERE h.portfolio_id = p.portfolio_id
-                AND CAST(h.market_value AS DOUBLE PRECISION) / p.market_value
-                    > CAST(s.setting_value AS DOUBLE PRECISION));
+                AND CAST(h.market_value AS FLOAT) / p.market_value
+                    > CAST(s.setting_value AS FLOAT));
 
 --rollback DROP VIEW oi_v_concentrated_portfolio;

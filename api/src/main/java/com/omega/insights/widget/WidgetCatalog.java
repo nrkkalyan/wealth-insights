@@ -14,8 +14,9 @@ public class WidgetCatalog {
             SELECT w.widget_id, w.title, w.description, w.entity_code, w.visual, v.label AS visual_label,
                    v.data_kind, w.value_format, w.default_w, w.default_h, w.min_w, w.min_h, w.data_query,
                    w.table_column_set, w.detail_title, w.detail_column_set, w.detail_query, w.enabled,
-                   EXISTS (SELECT 1 FROM ui_widget_builder_spec s WHERE s.widget_id = w.widget_id) AS custom,
-                   COALESCE((SELECT a.sql_function IN ('COUNT', 'SUM')
+                   CASE WHEN EXISTS (SELECT 1 FROM ui_widget_builder_spec s WHERE s.widget_id = w.widget_id)
+                        THEN 1 ELSE 0 END AS custom,
+                   COALESCE((SELECT CASE WHEN a.sql_function IN ('COUNT', 'SUM') THEN 1 ELSE 0 END
                              FROM ui_widget_builder_spec s JOIN ui_widget_aggregate a ON a.code = s.aggregate_code
                              WHERE s.widget_id = w.widget_id), w.additive) AS additive
             FROM ui_widget w
@@ -55,7 +56,7 @@ public class WidgetCatalog {
 
     /** The enabled widgets, in catalog order. */
     public List<WidgetDefinition> enabled() {
-        return jdbc.query(SELECT_WIDGET + " WHERE w.enabled ORDER BY e.sort_order, w.sort_order", WIDGET);
+        return jdbc.query(SELECT_WIDGET + " WHERE w.enabled = 1 ORDER BY e.sort_order, w.sort_order", WIDGET);
     }
 
     /** Switches a widget on or off; false when there is no such widget. */

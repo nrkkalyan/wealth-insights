@@ -64,7 +64,7 @@ class BuilderRepository {
 
     /** The distinct values of a column, as text; the SQL is written from validated identifiers only. */
     List<String> distinctValues(String viewName, String column) {
-        return jdbc.queryForList("SELECT DISTINCT CAST(" + column + " AS VARCHAR(200)) AS v FROM " + viewName
+        return jdbc.queryForList("SELECT DISTINCT CAST(" + column + " AS NVARCHAR(200)) AS v FROM " + viewName
                 + " WHERE " + column + " IS NOT NULL ORDER BY v", String.class);
     }
 
@@ -116,8 +116,9 @@ class BuilderRepository {
                 """, b.entity(), w.title(), w.description(), b.visual(), b.valueFormat(), b.minW(), b.minH(),
                 b.dataQuery(), columnSet, b.detailTitle(), b.detailColumnSet(), b.detailQuery(), w.enabled(), id);
         // Grow dashboard tiles that are now below the visual's minimum size.
-        jdbc.update("UPDATE app_dashboard_widget SET w = GREATEST(w, ?), h = GREATEST(h, ?) WHERE widget_id = ?",
-                b.minW(), b.minH(), id);
+        // CASE, not GREATEST: SQL Server has GREATEST only from 2022.
+        jdbc.update("UPDATE app_dashboard_widget SET w = CASE WHEN w < ? THEN ? ELSE w END, h = CASE WHEN h < ? THEN ? ELSE h END WHERE widget_id = ?",
+                b.minW(), b.minH(), b.minW(), b.minH(), id);
         jdbc.update("DELETE FROM ui_widget_builder_spec WHERE widget_id = ?", id);
         jdbc.update("""
                 INSERT INTO ui_widget_builder_spec (widget_id, source_code, aggregate_code, measure_field, group_field,

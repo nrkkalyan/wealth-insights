@@ -1,0 +1,88 @@
+# Settings shared by every profile. Each environment adds its own file:
+#   local                          application-local.yml: H2 file database in ./data with the demo (mock) data. The
+#                                  default: running without a profile (run.bat, mvnw spring-boot:run, java -jar) is local.
+#   dev, aite, test, preprod, prod application-<env>.yml, plus application-mssql.yml (SQL Server, no demo data),
+#                                  which each of them pulls in (spring.profiles.group below).
+#   local-mssql                    application-local-mssql.yml: SQL Server on the developer's machine.
+#   ninaa                          application-ninaa.yml: sign-in by the single sign-on's token, added to one of the
+#                                  above: e.g. dev,ninaa.
+# Pick one with --spring.profiles.active=<env> or the SPRING_PROFILES_ACTIVE environment variable.
+spring:
+  application:
+    name: omega-insights-api
+  profiles:
+    default: local
+    group:
+      dev: mssql
+      aite: mssql
+      test: mssql
+      preprod: mssql
+      prod: mssql
+
+  # No database unless a profile names one (local, local-mssql, or the SQL Server profiles through OMEGA_DB_URL).
+  # Without this line Spring Boot would quietly start an empty in-memory database, e.g. when only ninaa is given;
+  # now the application stops with "Could not resolve placeholder 'OMEGA_DB_URL'".
+  datasource:
+    url: ${OMEGA_DB_URL}
+
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    # Which Liquibase contexts run: changesets under db/changelog/common always run; the demo data under
+    # db/changelog/mock only with the "mock" context (application-local.yml). Never leave this empty: no context
+    # at all runs every changeset, the demo data included. Each environment sets its own name here.
+    contexts: common
+
+  jpa:
+    # Liquibase owns the schema; Hibernate only checks that the entities match it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  # The H2 web console: only application-local.yml turns it on.
+  h2:
+    console:
+      enabled: false
+
+  # Error answers carry their reason as RFC 9457 problem details ("detail"), which the web page shows.
+  mvc:
+    problemdetails:
+      enabled: true
+
+# Signing in keeps the user in the server session. The cookie is not readable by scripts, and SameSite=Lax keeps
+# other sites from making changes with it (they cannot send it on POST, PUT or DELETE).
+server:
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+omega:
+  widgets:
+    # Lets the web page switch widgets on and off (PUT /api/widgets/{id}/enabled) and opens the widget builder and
+    # editor. Off unless a profile turns it on (local, dev, aite, test); where it is off (preprod, prod), widgets
+    # are changed by a Liquibase changeset instead, e.g. UPDATE ui_widget SET enabled = 1 WHERE widget_id = '...';
+    admin-enabled: false
+
+  # How users sign in: login (the login page with a user id; the default) or token (each request carries the single
+  # sign-on's signed token: the ninaa profile, application-ninaa.yml). See access/AuthProperties.java.
+  auth:
+    mode: login
+
+  # Chat assistant (the chat panel on the dashboard). Without a URL the built-in matcher answers every question.
+  # With one, each question is POSTed to your own AI endpoint first, with the widgets and data sources it may use
+  # (see AssistantClient.java for the request and reply); the built-in matcher answers when it fails.
+  # The API key, when set, is sent as "Authorization: Bearer <key>"; set it with the OMEGA_CHAT_ASSISTANT_API_KEY
+  # environment variable rather than in a file.
+  chat:
+    assistant:
+      url: ""
+      api-key: ""
+      timeout: 20s

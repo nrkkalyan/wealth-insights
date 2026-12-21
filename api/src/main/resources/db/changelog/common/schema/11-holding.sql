@@ -5,11 +5,11 @@
 --precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE UPPER(TABLE_NAME) = 'OI_HOLDING'
 --comment: Positions: an instrument held in a portfolio
 CREATE TABLE oi_holding (
-    holding_id     VARCHAR(20)      NOT NULL PRIMARY KEY,
-    portfolio_id   VARCHAR(20)      NOT NULL REFERENCES oi_portfolio (portfolio_id),
-    instrument_id  VARCHAR(20)      NOT NULL REFERENCES oi_instrument (instrument_id),
+    holding_id     NVARCHAR(20)      NOT NULL PRIMARY KEY,
+    portfolio_id   NVARCHAR(20)      NOT NULL REFERENCES oi_portfolio (portfolio_id),
+    instrument_id  NVARCHAR(20)      NOT NULL REFERENCES oi_instrument (instrument_id),
     quantity       BIGINT           NOT NULL,
-    avg_cost       DOUBLE PRECISION NOT NULL,
+    avg_cost       FLOAT NOT NULL,
     market_value   BIGINT           NOT NULL,
     unrealized_pnl BIGINT           NOT NULL
 );
@@ -21,7 +21,7 @@ CREATE INDEX ix_holding_instrument ON oi_holding (instrument_id);
 
 --changeset omega-insights:view-holding-row runOnChange:true
 --comment: One row per holding with its portfolio, customer and instrument (names and ids, so cells can open those records) and the instrument's sector
-CREATE OR REPLACE VIEW oi_v_holding_row AS
+${create_or_replace_view} oi_v_holding_row AS
 SELECT h.holding_id,
        COALESCE(p.name, h.portfolio_id) AS portfolio,
        COALESCE(c.name, '')             AS customer,

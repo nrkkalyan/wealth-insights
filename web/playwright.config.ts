@@ -16,10 +16,13 @@ const JAR = process.env.E2E_API_JAR;
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const mvnw = `"${join(ROOT, process.platform === 'win32' ? 'mvnw.cmd' : 'mvnw')}"`;
 
-/** The API's settings for a test run: its port, a fresh database with the mock data, widget admin on, no AI endpoint. */
+/**
+ * The API's settings for a test run: its port, a fresh in-memory H2 database (in its MSSQLServer mode, as in
+ * application-local.yml) with the mock data, widget admin on, no AI endpoint.
+ */
 const apiEnv = {
   SERVER_PORT: String(API_PORT),
-  SPRING_DATASOURCE_URL: 'jdbc:h2:mem:omega-e2e;DB_CLOSE_DELAY=-1',
+  SPRING_DATASOURCE_URL: 'jdbc:h2:mem:omega-e2e;DB_CLOSE_DELAY=-1;MODE=MSSQLServer;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE',
   SPRING_LIQUIBASE_CONTEXTS: 'mock',
   OMEGA_WIDGETS_ADMINENABLED: 'true',
   OMEGA_CHAT_ASSISTANT_URL: '',

@@ -1,0 +1,11 @@
+# aite: the AITE environment. SQL Server (application-mssql.yml, which this profile pulls in): set OMEGA_DB_URL,
+# OMEGA_DB_USERNAME and OMEGA_DB_PASSWORD. Run with --spring.profiles.active=aite.
+spring:
+  liquibase:
+    # The common changesets only: no demo data.
+    contexts: aite
+
+# The widget builder and editor are on, and widgets can be switched on and off from the page.
+omega:
+  widgets:
+    admin-enabled: true

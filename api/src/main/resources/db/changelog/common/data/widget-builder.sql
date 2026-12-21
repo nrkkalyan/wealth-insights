@@ -62,11 +62,11 @@ INSERT INTO ui_widget_source_field (source_code, column_name, label, field_role,
     ('instruments', 'exposure',             'Total exposure',       'measure',   'currency',       90);
 
 INSERT INTO ui_widget_aggregate (code, label, sql_function, needs_field, sort_order) VALUES
-    ('count', 'Number of records', 'COUNT', FALSE, 10),
-    ('sum',   'Sum of',            'SUM',   TRUE,  20),
-    ('avg',   'Average of',        'AVG',   TRUE,  30),
-    ('min',   'Smallest',          'MIN',   TRUE,  40),
-    ('max',   'Largest',           'MAX',   TRUE,  50);
+    ('count', 'Number of records', 'COUNT', 0, 10),
+    ('sum',   'Sum of',            'SUM',   1,  20),
+    ('avg',   'Average of',        'AVG',   1,  30),
+    ('min',   'Smallest',          'MIN',   1,  40),
+    ('max',   'Largest',           'MAX',   1,  50);
 
 --rollback UPDATE ui_widget_visual SET label = 'Bar chart' WHERE code = 'hbar';
 --rollback DELETE FROM ui_widget_aggregate;

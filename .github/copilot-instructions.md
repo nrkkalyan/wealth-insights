@@ -58,9 +58,52 @@ Read [README.md](README.md) for what the app does, how to run it and how the dat
 - The schema and all seed data are Liquibase changesets in `api/src/main/resources/db/changelog/`: `common/` runs
   everywhere, `mock/` only with the `mock` context (demo data, inserts only). The README's *Database* section says
   how to add or change a table.
+- Settings are `api/src/main/resources/application.yml` plus one `application-<profile>.yml` per profile: `local`
+  (the default; H2 file database with the demo data) and `dev`, `aite`, `test`, `preprod`, `prod` (SQL Server through
+  `application-mssql.yml`), and `local-mssql` (like `local`, on a SQL Server on the developer's machine). Never put
+  passwords in these files, nor host or user names of a shared server: they come from environment variables
+  (`OMEGA_DB_URL`, `OMEGA_DB_USERNAME`, `OMEGA_DB_PASSWORD`); only `local-mssql` has defaults, for `localhost`.
+  Never give a profile other than `local` and `local-mssql` the `mock` Liquibase context. See the README's *Profiles* section.
+- Who is calling is always `CurrentUser` (`access/`): never read a session attribute or a token header anywhere else.
+  It is the login page's session, or with the `ninaa` profile the single sign-on's signed JWT (`TokenSignIn`: user
+  from `Iv-User`, access role from `Iv-Groups`). Signing keys come from environment variables, never from a file.
+- `AuthFilter` checks every request first and is closed by default: anything but the page (GET outside `/api` and
+  `/actuator`) and its short `PUBLIC` list needs a signed-in user. A new endpoint that must be open goes on that list;
+  a new admin endpoint goes in `isAdminRequest` and also calls `WidgetAdminAccess.require()` in its controller.
 - SQL is also stored as data (`ui_widget.data_query`, `ui_record_view_section`, `ui_widget_source.view_name`, ...).
   When you rename a table or column, search the changesets for it too, not only the Java code.
   `StoredSqlTests` and `OmegaInsightsApiApplicationTests` run every stored query and name the one that broke.
+
+## SQL: it must run on SQL Server and on H2
+
+All SQL (changesets, queries stored in the database, SQL in Java, SQL the widget builder writes) is written so SQL
+Server runs it; H2 runs it in its MSSQLServer mode. The tests run on H2 only, and H2 accepts some SQL that SQL Server
+refuses, so the tests do not catch a break of these rules: follow them, and try a SQL change on SQL Server (the `dev`
+profile) before it goes further.
+
+| Write | Not |
+|---|---|
+| `NVARCHAR(n)` for text (`NVARCHAR(4000)` at most), also in `CAST(x AS NVARCHAR(n))` | `VARCHAR`, `CHAR`, `CLOB`, `TEXT` |
+| `BIT`, with `1` / `0` | `BOOLEAN`, `TRUE` / `FALSE` |
+| `WHERE enabled = 1` | `WHERE enabled` (a column alone is no condition on SQL Server) |
+| `CASE WHEN x IN (...) THEN 1 ELSE 0 END AS flag` | `x IN (...) AS flag`, `EXISTS (...) AS flag` |
+| `SELECT TOP 10 ... ORDER BY ...` | `LIMIT 10`, `FETCH FIRST` |
+| `CONCAT(a, ' ', b)` | `a \|\| b`, `a + b` with numbers |
+| `CASE WHEN w < 3 THEN 3 ELSE w END` | `GREATEST`, `LEAST` (SQL Server 2022 only) |
+| `'...'` strings, quotes doubled (`''HNW''`); `N'...'` for one with characters beyond ASCII (`N'Bergström'`), also inside a stored query | `$$...$$`, `U&'\00f6'` |
+| `'2024-01-31'` for a date | `DATE '2024-01-31'`, `CURRENT_DATE` (use `CAST(CURRENT_TIMESTAMP AS DATE)`) |
+| `FLOAT`, `BIGINT IDENTITY(1,1)` | `DOUBLE PRECISION`, `GENERATED ... AS IDENTITY`, `CLOB` / `TEXT` |
+| `ALTER TABLE t ADD c ...`; `ALTER COLUMN c BIGINT NOT NULL` | `ADD COLUMN`; `ALTER COLUMN c SET NOT NULL` |
+| an alias on every subquery in `FROM`: `FROM (SELECT ...) totals` | `FROM (SELECT ...)` |
+| `UPDATE t SET c = (SELECT ... WHERE x.id = t.id)` | `UPDATE t a SET ...` (an alias after the table) |
+| `${create_or_replace_view} v AS` (a property in `db.changelog-master.yaml`) | `CREATE OR REPLACE VIEW` |
+| month names spelled out with `CASE MONTH(d) ...` (see `BuilderService.monthLabel`) | `FORMATDATETIME`, `TO_CHAR`, `FORMAT` |
+
+- Text is Unicode end to end: `NVARCHAR` columns, `N'...'` literals (the `literal()` helpers in `BuilderService` and
+  `WidgetEditorService` write them), and the SQL Server driver sends parameters as Unicode. Without the `N`, SQL
+  Server turns characters outside the database's code page into `?`. `WidgetEditorTests.keepsTextInEveryScript`
+  checks it.
+- Every H2 URL carries `MODE=MSSQLServer;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE`.
 
 ## Tests: run them before you call a change done
 

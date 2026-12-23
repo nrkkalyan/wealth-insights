@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-widget logicalFilePath:db/changelog/data/widget.sql
+--changeset omega-insights:data-widget
 --comment: The widget catalog. Queries are ordinary SQL strings, so a quote inside one is doubled (''HNW'') and the SQL runs on SQL Server and on H2 (in its MSSQLServer mode). Filtered detail queries compare against :category, which is null when the details are not narrowed to a chart category.
 INSERT INTO ui_widget (widget_id, entity_code, sort_order, title, description, visual, value_format,
                     default_w, default_h, min_w, min_h, data_query, table_column_set,
@@ -184,5 +184,21 @@ INSERT INTO ui_widget (widget_id, entity_code, sort_order, title, description, v
  'SELECT * FROM oi_v_instrument_row ORDER BY exposure DESC, instrument_id', 'instrument',
  'All instruments', 'instrument',
  'SELECT * FROM oi_v_instrument_row ORDER BY exposure DESC, instrument_id');
+
+-- Customers by sector: how many customers hold each instrument sector; a click on a bar lists those customers with
+-- their exposure to it. A customer holding several sectors counts in each, so the counts do not add up (additive = 0).
+INSERT INTO ui_widget (widget_id, entity_code, sort_order, title, description, visual, value_format,
+                    default_w, default_h, min_w, min_h, data_query, table_column_set,
+                    detail_title, detail_column_set, detail_query, additive) VALUES
+('customers-by-sector', 'Customer', 35, 'Customers by sector',
+ 'How many customers hold each instrument sector. Click a bar to see those customers and their exposure to it.',
+ 'hbar', 'number', 6, 8, 4, 6,
+ 'SELECT sector, COUNT(*) AS customers
+   FROM oi_v_customer_sector_row
+   GROUP BY sector ORDER BY customers DESC, sector', NULL,
+ 'Customers by sector', 'customer-sector',
+ 'SELECT * FROM oi_v_customer_sector_row
+   WHERE CAST(:category AS NVARCHAR(100)) IS NULL OR sector = :category
+   ORDER BY sector, exposure DESC, customer_id', 0);
 
 --rollback DELETE FROM ui_widget;

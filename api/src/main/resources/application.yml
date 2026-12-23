@@ -1,25 +1,18 @@
-# Settings shared by every profile. Each environment adds its own file:
-#   local                          application-local.yml: H2 file database in ./data with the demo (mock) data. The
-#                                  default: running without a profile (run.bat, mvnw spring-boot:run, java -jar) is local.
-#   dev, aite, test, preprod, prod application-<env>.yml, plus application-mssql.yml (SQL Server, no demo data),
-#                                  which each of them pulls in (spring.profiles.group below).
-#   local-mssql                    application-local-mssql.yml: SQL Server on the developer's machine.
-#   ninaa                          application-ninaa.yml: sign-in by the single sign-on's token, added to one of the
-#                                  above: e.g. dev,ninaa.
-# Pick one with --spring.profiles.active=<env> or the SPRING_PROFILES_ACTIVE environment variable.
+# Settings shared by every profile. Each database has its own profile file:
+#   local   application-local.yml: H2 file database in ./data with the demo (mock) data. The default: running without
+#           a profile (run.bat, mvnw spring-boot:run, java -jar) is local.
+#   mssql   application-mssql.yml: SQL Server, for every environment; what differs between them (server, logins,
+#           widget admin, demo data) comes from environment variables listed there.
+# and one adds sign-in by the single sign-on's token to either:
+#   ninaa   application-ninaa.yml, e.g. mssql,ninaa.
+# Pick them with --spring.profiles.active=<profiles>, the SPRING_PROFILES_ACTIVE environment variable or run.bat.
 spring:
   application:
     name: omega-insights-api
   profiles:
     default: local
-    group:
-      dev: mssql
-      aite: mssql
-      test: mssql
-      preprod: mssql
-      prod: mssql
 
-  # No database unless a profile names one (local, local-mssql, or the SQL Server profiles through OMEGA_DB_URL).
+  # No database unless a profile names one (local, or mssql through OMEGA_DB_URL).
   # Without this line Spring Boot would quietly start an empty in-memory database, e.g. when only ninaa is given;
   # now the application stops with "Could not resolve placeholder 'OMEGA_DB_URL'".
   datasource:
@@ -29,7 +22,7 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.yaml
     # Which Liquibase contexts run: changesets under db/changelog/common always run; the demo data under
     # db/changelog/mock only with the "mock" context (application-local.yml). Never leave this empty: no context
-    # at all runs every changeset, the demo data included. Each environment sets its own name here.
+    # at all runs every changeset, the demo data included.
     contexts: common
 
   jpa:
@@ -67,14 +60,14 @@ management:
 omega:
   widgets:
     # Lets the web page switch widgets on and off (PUT /api/widgets/{id}/enabled) and opens the widget builder and
-    # editor. Off unless a profile turns it on (local, dev, aite, test); where it is off (preprod, prod), widgets
-    # are changed by a Liquibase changeset instead, e.g. UPDATE ui_widget SET enabled = 1 WHERE widget_id = '...';
+    # editor. Off unless turned on (local; with mssql OMEGA_WIDGETS_ADMIN_ENABLED=true); where it is off (prod),
+    # widgets are changed by a Liquibase changeset instead, e.g. UPDATE ui_widget SET enabled = 1 WHERE widget_id = '...';
     admin-enabled: false
 
   # The SQL stored in the database (widget, detail and record view queries, which admins can edit, and the editor's
   # and builder's previews) runs as this login when it is set. Give it read rights only (on SQL Server: db_datareader),
   # so stored SQL can never change data or tables. It always runs in a transaction that is rolled back as well.
-  # Empty: it runs as the application's login. Required where read-only-login-required is on (application-mssql.yml).
+  # Empty: it runs as the application's login. Required where read-only-login-required is on (mssql).
   queries:
     # The database for stored queries; empty means the application's (spring.datasource.url). Another URL can point
     # them at a read replica.

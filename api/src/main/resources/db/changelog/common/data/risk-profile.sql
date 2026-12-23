@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-risk-profile logicalFilePath:db/changelog/data/risk-profile.sql
+--changeset omega-insights:data-risk-profile
 --comment: Customer risk profiles, most cautious first
 INSERT INTO oi_risk_profile (code, sort_order) VALUES
     ('Conservative', 10),

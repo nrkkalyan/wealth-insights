@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-strategy logicalFilePath:db/changelog/data/strategy.sql
+--changeset omega-insights:data-strategy
 --comment: Portfolio investment strategies
 INSERT INTO oi_strategy (code, sort_order) VALUES
     ('Income', 10),

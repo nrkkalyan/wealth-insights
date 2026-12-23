@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BuilderOptions, WidgetSpec } from '../../api/builderApi';
-import { changeSource, changeVisual, cleanSpec, newDraft, sameDraft } from './draft';
+import { changeSource, changeVisual, cleanSpec, missingChoice, newDraft, sameDraft } from './draft';
 
 const visual = (code: string, dataKind: string) =>
   ({ code, label: code, dataKind, partOfWhole: false, maxItems: null, needsStatusBands: false }) as BuilderOptions['visuals'][number];
@@ -110,6 +110,22 @@ describe('cleanSpec', () => {
 
   it('leaves out the filter when no filter field is picked', () => {
     expect(cleanSpec({ ...full, filterField: null }, options)).not.toHaveProperty('filterField');
+  });
+});
+
+describe('missingChoice', () => {
+  it('is null when the spec has what its visual needs', () => {
+    for (const visual of ['kpi', 'bar', 'line', 'table'] as const) {
+      expect(missingChoice(cleanSpec({ ...full, visual }, options), options)).toBeNull();
+    }
+  });
+
+  it('names the choice still to make, as the API would', () => {
+    expect(missingChoice({ ...full, groupField: null }, options)).toBe('Pick a grouping');
+    expect(missingChoice({ ...full, visual: 'line', dateField: null }, options)).toBe('Pick a date');
+    expect(missingChoice({ ...full, measureField: null }, options)).toBe('Pick an amount');
+    expect(missingChoice({ ...full, visual: 'table', tableColumns: [] }, options)).toBe("Pick the table's columns");
+    expect(missingChoice({ ...full, aggregate: 'count', measureField: null, visual: 'kpi' }, options)).toBeNull();
   });
 });
 

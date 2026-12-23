@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-account logicalFilePath:db/changelog/data/account.sql
+--changeset omega-insights:data-account
 --comment: Customer accounts
 INSERT INTO oi_account (account_id, customer_id, account_type, currency, status, opened_date) VALUES
     ('ACC-00001', 'CUS-0001', 'Pension', 'USD', 'Closed', '2021-06-12'),

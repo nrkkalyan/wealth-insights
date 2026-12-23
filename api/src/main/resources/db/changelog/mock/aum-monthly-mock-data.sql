@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-aum-monthly logicalFilePath:db/changelog/data/aum-monthly.sql
+--changeset omega-insights:data-aum-monthly
 --comment: Total assets under management per month
 INSERT INTO oi_aum_monthly (month_start, total_aum) VALUES
     ('2026-01-01', 139637426),

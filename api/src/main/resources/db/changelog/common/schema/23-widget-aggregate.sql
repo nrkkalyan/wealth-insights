@@ -1,0 +1,13 @@
+--liquibase formatted sql
+
+--changeset omega-insights:table-widget-aggregate
+--comment: Aggregates the widget builder offers. sql_function is the SQL aggregate; needs_field false means it counts records.
+CREATE TABLE ui_widget_aggregate (
+    code         NVARCHAR(20) NOT NULL PRIMARY KEY,
+    label        NVARCHAR(60) NOT NULL,
+    sql_function NVARCHAR(20) NOT NULL CHECK (sql_function IN ('COUNT', 'SUM', 'AVG', 'MIN', 'MAX')),
+    needs_field  BIT     NOT NULL,
+    sort_order   INT         NOT NULL
+);
+
+--rollback DROP TABLE ui_widget_aggregate;

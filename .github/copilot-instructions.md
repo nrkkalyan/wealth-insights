@@ -58,12 +58,18 @@ Read [README.md](README.md) for what the app does, how to run it and how the dat
 - The schema and all seed data are Liquibase changesets in `api/src/main/resources/db/changelog/`: `common/` runs
   everywhere, `mock/` only with the `mock` context (demo data, inserts only). The README's *Database* section says
   how to add or change a table.
-- Settings are `api/src/main/resources/application.yml` plus one `application-<profile>.yml` per profile: `local`
-  (the default; H2 file database with the demo data) and `dev`, `aite`, `test`, `preprod`, `prod` (SQL Server through
-  `application-mssql.yml`), and `local-mssql` (like `local`, on a SQL Server on the developer's machine). Never put
+- Settings are `api/src/main/resources/application.yml` plus one `application-<profile>.yml` per database: `local`
+  (the default; H2 file database with the demo data) and `mssql` (SQL Server, for every environment), and `ninaa`
+  (single sign-on), added to either. What differs between environments comes from environment variables; do not add
+  a profile per environment. Never put
   passwords in these files, nor host or user names of a shared server: they come from environment variables
-  (`OMEGA_DB_URL`, `OMEGA_DB_USERNAME`, `OMEGA_DB_PASSWORD`); only `local-mssql` has defaults, for `localhost`.
-  Never give a profile other than `local` and `local-mssql` the `mock` Liquibase context. See the README's *Profiles* section.
+  (`OMEGA_DB_URL`, `OMEGA_DB_USERNAME`, `OMEGA_DB_PASSWORD`, ...; see `application-mssql.yml`). Only `local` has the
+  `mock` Liquibase context; on `mssql` a developer adds it with `SPRING_LIQUIBASE_CONTEXTS`, never on a shared server.
+  See the README's *Profiles* section.
+- Changesets have no patch files: every file holds its table or data as it is now. Until a shared database has been
+  built from them, change a table or its data in its own file (not with a new `ALTER` / `UPDATE` file) and rebuild
+  the local database; once one has, Liquibase refuses changed files and a change becomes a new changeset at the end
+  of that file.
 - Who is calling is always `CurrentUser` (`access/`): never read a session attribute or a token header anywhere else.
   It is the login page's session, or with the `ninaa` profile the single sign-on's signed JWT (`TokenSignIn`: user
   from `Iv-User`, access role from `Iv-Groups`). Signing keys come from environment variables, never from a file.
@@ -80,8 +86,8 @@ All SQL (changesets, queries stored in the database, SQL in Java, SQL the widget
 Server runs it; H2 runs it in its MSSQLServer mode. The tests run on H2 only, which accepts some SQL that SQL Server
 refuses, so `SqlServerSqlTests` reads all SQL instead (changesets with their rollback lines, the queries stored in
 their literals, and the SQL strings in the Java code) and fails on the patterns below, naming file and line. It
-cannot see everything (an alias missing on a subquery, for one): try a larger SQL change on SQL Server (the `dev` or
-`local-mssql` profile) before it goes further. A new pattern to catch goes in its `RULES`.
+cannot see everything (an alias missing on a subquery, for one): try a larger SQL change on SQL Server (the `mssql`
+profile) before it goes further. A new pattern to catch goes in its `RULES`.
 
 | Write | Not |
 |---|---|

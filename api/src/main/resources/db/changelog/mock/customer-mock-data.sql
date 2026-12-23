@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-customer logicalFilePath:db/changelog/data/customer.sql
+--changeset omega-insights:data-customer
 --comment: Sample customers (fictional people)
 INSERT INTO oi_customer (customer_id, name, segment, risk_profile, country, relationship_manager, onboarded_date) VALUES
     ('CUS-0001', 'Dev Okafor', 'Affluent', 'Balanced', 'Switzerland', 'Alex Morgan', '2023-01-05'),

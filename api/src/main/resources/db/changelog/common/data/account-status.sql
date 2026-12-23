@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-account-status logicalFilePath:db/changelog/data/account-status.sql
+--changeset omega-insights:data-account-status
 --comment: Account statuses
 INSERT INTO oi_account_status (code, sort_order) VALUES
     ('Active', 10),

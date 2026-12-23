@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-portfolio logicalFilePath:db/changelog/data/portfolio.sql
+--changeset omega-insights:data-portfolio
 --comment: Portfolios held in the accounts
 INSERT INTO oi_portfolio (portfolio_id, account_id, name, strategy, benchmark, inception_date) VALUES
     ('PRT-00001', 'ACC-00002', 'Okafor Growth', 'Growth', 'MSCI World', '2024-12-17'),

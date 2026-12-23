@@ -5,9 +5,10 @@ rem   run.bat            build (UI + API) and start on http://localhost:8080
 rem   run.bat start      start the last build without building again
 rem   run.bat dev        hot reload: API and UI dev server in two new windows (UI on http://localhost:5173)
 rem   run.bat help       this text
+rem   run.bat fresh      (also after start or dev) drop the local H2 database and build it again from the changelog
 rem
-rem   Each of them takes Spring profiles after it, e.g. "run.bat local-mssql", "run.bat start local-mssql",
-rem   "run.bat dev local-mssql". Without one the app runs with the local profile (H2 and the demo data), or with
+rem   Each of them takes Spring profiles after it, e.g. "run.bat mssql", "run.bat start mssql",
+rem   "run.bat dev mssql". Without one the app runs with the local profile (H2 and the demo data), or with
 rem   SPRING_PROFILES_ACTIVE when that is set. A profile is the name of an api\src\main\resources\application-<name>.yml.
 rem
 rem   set PORT=9090 before run.bat (or run.bat start) to use another port; set NO_BROWSER=1 to not open the browser. Tests are skipped when building;
@@ -29,6 +30,11 @@ rem ---------- profiles: every remaining argument (cmd splits "a,b" into two, so
 set "PROFILES="
 :nextprofile
 if "%~1"=="" goto profilesdone
+if /i "%~1"=="fresh" (
+    set "OMEGA_DB_RECREATE=true"
+    shift
+    goto nextprofile
+)
 if not exist "api\src\main\resources\application-%~1.yml" (
     echo Unknown option or profile: %~1
     call :help
@@ -41,6 +47,7 @@ goto nextprofile
 if defined PROFILES set "SPRING_PROFILES_ACTIVE=%PROFILES%"
 if defined SPRING_PROFILES_ACTIVE (set "SHOWN_PROFILES=%SPRING_PROFILES_ACTIVE%") else set "SHOWN_PROFILES=local"
 echo Profile: %SHOWN_PROFILES%
+if /i "%OMEGA_DB_RECREATE%"=="true" echo The local database is dropped and built again on start ^(local profile only^).
 if "%MODE%"=="dev" goto dev
 if "%MODE%"=="start" goto start
 
@@ -104,8 +111,9 @@ echo.
 echo   run.bat [profiles]          build (UI + API) and start on http://localhost:%PORT%
 echo   run.bat start [profiles]    start the last build without building again
 echo   run.bat dev [profiles]      hot reload: API and UI dev server in two new windows
+echo   add "fresh" to any of them to drop the local H2 database and build it again, e.g. "run.bat start fresh"
 echo.
-echo   profiles: Spring profiles, e.g. "run.bat local-mssql". Without one: local (H2 and the demo data),
+echo   profiles: Spring profiles, e.g. "run.bat mssql". Without one: local (H2 and the demo data),
 echo   or SPRING_PROFILES_ACTIVE when that is set. Available:
 for %%f in (api\src\main\resources\application-*.yml) do call :showprofile %%~nf
 echo.
@@ -116,8 +124,7 @@ rem ---------- helpers ----------
 :showprofile
 set "P=%~1"
 set "P=%P:application-=%"
-rem mssql is only the SQL Server settings the environment profiles share, not a profile to run on its own.
-if /i not "%P%"=="mssql" echo     %P%
+echo     %P%
 exit /b 0
 
 :need

@@ -1,6 +1,7 @@
 # local: a developer's machine, and the default profile (no profile given). An H2 file database with the demo data.
 # Liquibase (db/changelog) creates the schema and loads the seed and demo data on first start; dashboards survive
-# restarts. Delete the ./data folder (relative to where the app is started) to start over.
+# restarts. To start over, drop and recreate the database: "run.bat fresh" (or OMEGA_DB_RECREATE=true), or delete the
+# ./data folder (relative to where the app is started).
 spring:
   datasource:
     # H2 in its MSSQLServer mode, so the SQL that runs on SQL Server in the other environments runs here too.
@@ -16,5 +17,9 @@ spring:
       enabled: true
 
 omega:
+  db:
+    # true: drop everything in the H2 database on start and build it again from the changelog (dashboards and
+    # users' changes are lost). "run.bat fresh" sets it for one run. Never on SQL Server (LocalDatabaseRecreate).
+    recreate: ${OMEGA_DB_RECREATE:false}
   widgets:
     admin-enabled: true

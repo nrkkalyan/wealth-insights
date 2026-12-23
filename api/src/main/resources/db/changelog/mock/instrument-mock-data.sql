@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-instrument logicalFilePath:db/changelog/data/instrument.sql
+--changeset omega-insights:data-instrument
 --comment: Instrument master: securities, funds and cash the portfolios can hold (fictional issuers)
 INSERT INTO oi_instrument (instrument_id, ticker, name, asset_class, sector, currency, price, day_change_pct) VALUES
     ('INS-001', 'NWT', 'Northwind Technologies', 'Equity', 'Technology', 'USD', 449.73, -0.72),

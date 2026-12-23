@@ -57,6 +57,20 @@ export function cleanSpec(spec: WidgetSpec, options: BuilderOptions): WidgetSpec
   }
 }
 
+/**
+ * What the spec still needs before it can be previewed (as the API would answer "Pick a grouping"), or null. The
+ * preview waits for it instead of asking the API, which would answer 400 while the admin is still choosing.
+ */
+export function missingChoice(spec: WidgetSpec, options: BuilderOptions): string | null {
+  const kind = options.visuals.find((v) => v.code === spec.visual)?.dataKind;
+  const needsField = options.aggregates.find((a) => a.code === spec.aggregate)?.needsField ?? false;
+  if (kind === 'table') return spec.tableColumns?.length ? null : "Pick the table's columns";
+  if (needsField && !spec.measureField) return 'Pick an amount';
+  if (kind === 'category' && !spec.groupField) return 'Pick a grouping';
+  if (kind === 'series' && !spec.dateField) return 'Pick a date';
+  return null;
+}
+
 /** Two drafts are the same when what would be saved is the same. */
 export const sameDraft = (a: CustomWidget, b: CustomWidget, options: BuilderOptions) =>
   JSON.stringify({ ...a, spec: cleanSpec(a.spec, options) }) === JSON.stringify({ ...b, spec: cleanSpec(b.spec, options) });

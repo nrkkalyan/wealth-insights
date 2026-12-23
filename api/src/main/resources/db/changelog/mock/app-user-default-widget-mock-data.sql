@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-app-user-default-widget logicalFilePath:db/changelog/data/app-user-default-widget.sql
+--changeset omega-insights:data-app-user-default-widget
 --comment: The widgets each user's dashboard starts with, and returns to on reset
 INSERT INTO app_user_default_widget (user_id, position, widget_id) VALUES
     ('u-alex',   0, 'customer-count'),
@@ -25,6 +25,13 @@ INSERT INTO app_user_default_widget (user_id, position, widget_id) VALUES
     ('u-jordan', 2, 'unrealized-pnl'),
     ('u-jordan', 3, 'concentration-risk'),
     ('u-jordan', 4, 'aum-trend'),
-    ('u-jordan', 5, 'aum-by-strategy');
+    ('u-jordan', 5, 'aum-by-strategy'),
+
+    ('u-admin',  0, 'customer-count'),
+    ('u-admin',  1, 'active-accounts'),
+    ('u-admin',  2, 'total-aum'),
+    ('u-admin',  3, 'customers-by-segment'),
+    ('u-admin',  4, 'aum-trend'),
+    ('u-admin',  5, 'top-customers');
 
 --rollback DELETE FROM app_user_default_widget;

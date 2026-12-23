@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-widget-status-band logicalFilePath:db/changelog/data/widget-status-band.sql
+--changeset omega-insights:data-widget-status-band
 --comment: Status colour and label of the KPI widgets by value
 INSERT INTO ui_widget_status_band (widget_id, band_order, from_value, status, label) VALUES
     ('unrealized-pnl',     1, NULL, 'critical', 'Loss'),

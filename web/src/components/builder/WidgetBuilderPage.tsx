@@ -47,7 +47,7 @@ import { useUiStore } from '../../state/uiStore';
 import { VISUAL_ICON } from '../../widgets/visualIcons';
 import { WidgetVisual } from '../WidgetBody';
 import { BuilderForm } from './BuilderForm';
-import { cleanSpec, newDraft, sameDraft } from './draft';
+import { cleanSpec, missingChoice, newDraft, sameDraft } from './draft';
 
 /** The widget builder: make, change and delete custom widgets, with a live preview. Widget admin only. */
 export function WidgetBuilderPage() {
@@ -282,14 +282,18 @@ function Builder({ options }: { options: BuilderOptions }) {
 
 function BuilderPreview({ options, draft }: { options: BuilderOptions; draft: CustomWidget }) {
   const [spec] = useDebouncedValue(cleanSpec(draft.spec, options), 300);
+  // A spec still missing a choice is not sent: the preview says what to pick instead.
+  const missing = missingChoice(spec, options);
   const preview = useQuery({
     queryKey: ['builder', 'preview', spec],
     queryFn: () => fetchPreview(spec),
+    enabled: missing == null,
     retry: false,
     placeholderData: keepPreviousData,
   });
   const visualLabel = options.visuals.find((v) => v.code === draft.spec.visual)?.label;
-  const data = preview.isError ? undefined : preview.data;
+  const message = missing ?? (preview.isError ? preview.error.message : null);
+  const data = message != null ? undefined : preview.data;
 
   return (
     <Card id="builder-preview" withBorder radius="md" padding="md" className="builder-preview">
@@ -310,10 +314,10 @@ function BuilderPreview({ options, draft }: { options: BuilderOptions; draft: Cu
         </Text>
       )}
       <Box id="builder-preview-body" h={data?.dataKind === 'kpi' ? 150 : 320}>
-        {preview.isError ? (
+        {message != null ? (
           <Center id="builder-preview-message" h="100%">
             <Text size="sm" c="dimmed" ta="center">
-              {preview.error.message}
+              {message}
             </Text>
           </Center>
         ) : data ? (

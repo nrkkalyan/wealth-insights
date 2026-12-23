@@ -1,0 +1,24 @@
+--liquibase formatted sql
+
+--changeset omega-insights:table-column-set
+--comment: Column lists of table widgets, details and record views. column_key is the camelCase form of the query's snake_case column name (market_value -> marketValue). A cell links to record view link_view, opened with the row's link_key value; a row opens row_link_view with its row_link_key value. Their foreign keys to record_view are added in 20-record-view.sql, which needs column_set first.
+CREATE TABLE ui_column_set (
+    column_set_id NVARCHAR(40)  NOT NULL PRIMARY KEY,
+    description   NVARCHAR(200) NOT NULL,
+    row_link_view NVARCHAR(40),
+    row_link_key  NVARCHAR(60)
+);
+
+CREATE TABLE ui_column_set_column (
+    column_set_id NVARCHAR(40)  NOT NULL REFERENCES ui_column_set (column_set_id),
+    position      INT          NOT NULL,
+    column_key    NVARCHAR(60)  NOT NULL,
+    header        NVARCHAR(100) NOT NULL,
+    value_format  NVARCHAR(20)  REFERENCES ui_value_format (code),
+    link_view     NVARCHAR(40),
+    link_key      NVARCHAR(60),
+    PRIMARY KEY (column_set_id, position)
+);
+
+--rollback DROP TABLE ui_column_set_column;
+--rollback DROP TABLE ui_column_set;

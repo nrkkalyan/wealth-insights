@@ -3,7 +3,7 @@
 # page and no user-id sign-in. Without this profile, users sign in as before (the login page with a user id).
 #
 # ninaa holds only the sign-in settings: run it together with a profile that has the database, e.g.
-#   --spring.profiles.active=dev,ninaa        run.bat local-mssql ninaa
+#   --spring.profiles.active=mssql,ninaa      run.bat mssql ninaa
 #
 # The token:
 #   - comes in the Authorization header ("Bearer <token>"), or else in the JWT or OmegaToken header;

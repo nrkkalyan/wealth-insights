@@ -17,7 +17,8 @@ A Maven multi-module build. The root `pom.xml` is the parent of both modules and
 run.bat          :: build the UI and the API, start on http://localhost:8080 and open the browser
 run.bat start    :: start the last build without building again
 run.bat dev      :: hot reload: API and UI dev server in two new windows (UI on http://localhost:5173)
-run.bat local-mssql   :: any of them with Spring profiles after it (see Profiles), e.g. run.bat start local-mssql
+run.bat mssql         :: any of them with Spring profiles after it (see Profiles), e.g. run.bat start mssql
+run.bat fresh         :: any of them with "fresh": drop the local H2 database and build it again, e.g. run.bat start fresh
 run.bat help          :: the options and the profiles there are
 ```
 
@@ -59,29 +60,40 @@ java -jar api/target/omega-insights-api-0.0.1-SNAPSHOT.jar
 
 ## Profiles
 
-The settings are in `api/src/main/resources`: `application.yml` holds what every environment shares, and each
-profile adds its own `application-<profile>.yml`.
+The settings are in `api/src/main/resources`: `application.yml` holds what every profile shares, and each profile
+adds its own `application-<profile>.yml`. There are two, one per database, and every environment uses one of them:
 
 | Profile | Database | Demo data | Widget admin (builder, editor, On/Off) |
 |---|---|---|---|
 | `local` (the default: no profile given) | H2 file in `./data`, H2 console at `/h2-console` | yes (Liquibase context `mock`) | on |
-| `local-mssql` | SQL Server on your machine (`localhost:1433`, database `omega_insights`, user `omegauser`) | yes | on |
-| `dev`, `aite`, `test` | SQL Server | no | on |
-| `preprod`, `prod` | SQL Server | no | off |
-| `ninaa` (added to one of the above, e.g. `dev,ninaa`) | that profile's | that profile's | that profile's |
+| `mssql` (your machine, dev, test, prod, ...) | SQL Server: `OMEGA_DB_URL` | no; `SPRING_LIQUIBASE_CONTEXTS=common,mock` adds it | off; `OMEGA_WIDGETS_ADMIN_ENABLED=true` turns it on |
+| `ninaa` (added to either, e.g. `mssql,ninaa`) | that profile's | that profile's | that profile's |
 
-- Choose one with `--spring.profiles.active=prod`, `SPRING_PROFILES_ACTIVE=prod`, or after `run.bat`
-  (`run.bat local-mssql`, `run.bat start prod`, `run.bat dev dev`). Without one, `run.bat`, `mvnw spring-boot:run`
+- Choose one with `--spring.profiles.active=mssql`, `SPRING_PROFILES_ACTIVE=mssql`, or after `run.bat`
+  (`run.bat mssql`, `run.bat start mssql`, `run.bat dev mssql`). Without one, `run.bat`, `mvnw spring-boot:run`
   and a plain `java -jar` run `local`.
-- The SQL Server profiles each pull in `application-mssql.yml` (`spring.profiles.group` in `application.yml`), which
-  reads the connection from environment variables, so no host or password is in the code: `OMEGA_DB_URL` (e.g.
-  `jdbc:sqlserver://dbhost:1433;databaseName=omega_insights;encrypt=true`), `OMEGA_DB_USERNAME`,
-  `OMEGA_DB_PASSWORD`. Without them the application does not start.
+- `mssql` reads everything that differs between environments from environment variables, so no host or password is
+  in the code: `OMEGA_DB_URL` (e.g. `jdbc:sqlserver://dbhost:1433;databaseName=omega_insights;encrypt=true`),
+  `OMEGA_DB_USERNAME`, `OMEGA_DB_PASSWORD`, `OMEGA_QUERY_DB_USERNAME`, `OMEGA_QUERY_DB_PASSWORD` (without them the
+  application does not start), and optionally `OMEGA_WIDGETS_ADMIN_ENABLED` and `SPRING_LIQUIBASE_CONTEXTS`. The
+  comment at the top of `application-mssql.yml` has the SQL that creates the database and both logins. A new
+  environment needs no new profile, only its variables; add a profile only for settings variables cannot carry.
+- On your own SQL Server (`localhost:1433`), set the variables once, for example (then open a new terminal):
+  ```bat
+  setx OMEGA_DB_URL "jdbc:sqlserver://localhost:1433;databaseName=omega_insights;encrypt=true;trustServerCertificate=true"
+  setx OMEGA_DB_USERNAME omegauser
+  setx OMEGA_DB_PASSWORD <password>
+  setx OMEGA_QUERY_DB_USERNAME omegareader
+  setx OMEGA_QUERY_DB_PASSWORD <password>
+  setx OMEGA_WIDGETS_ADMIN_ENABLED true
+  setx SPRING_LIQUIBASE_CONTEXTS common,mock
+  ```
+  and run `run.bat mssql`. Without the demo data (`common` only) there are no users: add one to `app_user` to sign in.
 - **Stored SQL runs read-only.** Widget, detail and record view queries are SQL stored in the database, which admins
   can edit, so they run through `StoredQueries` as a second login with read rights only (`OMEGA_QUERY_DB_USERNAME`,
   `OMEGA_QUERY_DB_PASSWORD`; on SQL Server a user with `db_datareader` only), and always in a transaction that is
   rolled back. A statement such as `SELECT ... DELETE FROM oi_customer` saved in a widget is then refused by the
-  database. The SQL Server profiles do not start without that login (`omega.queries.read-only-login-required`);
+  database. `mssql` does not start without that login (`omega.queries.read-only-login-required`);
   `local` runs stored SQL as its own login, rolled back. Create the login once per database:
   ```sql
   CREATE LOGIN omegareader WITH PASSWORD = '<password>', DEFAULT_DATABASE = omega_insights;
@@ -89,10 +101,6 @@ profile adds its own `application-<profile>.yml`.
   CREATE USER omegareader FOR LOGIN omegareader;
   ALTER ROLE db_datareader ADD MEMBER omegareader;
   ```
-- `local-mssql` runs on a SQL Server installed on your machine (`localhost:1433`, database `omega_insights`, login
-  `omegauser`), with the common changesets only (no demo users: add one to `app_user` to sign in). The URL, user and
-  password can be overridden with the same variables. The comment at the top of `application-local-mssql.yml` has
-  the SQL that creates the database and the login. Run it with `run.bat local-mssql`.
 - **Sign-in.** Without `ninaa`, users sign in on the login page with a user id (`omega.auth.mode: login`). With
   `ninaa` (`application-ninaa.yml`, `omega.auth.mode: token`) the single sign-on in front of the application puts a
   signed JWT on every request, in `Authorization: Bearer ...` or the `JWT` or `OmegaToken` header, and there is no
@@ -105,16 +113,16 @@ profile adds its own `application-<profile>.yml`.
     `omega_insights_user` a business user, neither: 403, no access;
   - no valid token: 401, and the page says to reload (through the sign-on). Sign out goes to `OMEGA_LOGOUT_URL`, or
     is not offered without it.
-  `ninaa` holds only these settings, so run it with a profile that has the database: `run.bat local-mssql ninaa`,
-  `--spring.profiles.active=dev,ninaa`. The code is in `api/.../access` (`TokenSignIn`, `AuthProperties`); everything
+  `ninaa` holds only these settings, so run it with a profile that has the database: `run.bat mssql ninaa`,
+  `--spring.profiles.active=mssql,ninaa`. The code is in `api/.../access` (`TokenSignIn`, `AuthProperties`); everything
   else asks `CurrentUser` who is calling, whichever way they signed in.
 - **Access checks.** `AuthFilter` sees every request before the rest of the application, and is closed by default:
   only the page itself (GET of anything outside `/api` and `/actuator`), `/api/settings`, `/api/session`,
   `/actuator/health` and the local `/h2-console` are open; everything else needs a signed-in user (401, or 403 for a
   token that gives no access). Requests that manage widgets (builder, editor, On/Off, the chat's suggestions and
   vocabulary) also need an admin where widget admin is on (403); their controllers check that again.
-- Each SQL Server profile runs Liquibase with its own name as the context (`dev`, ..., `prod`), so the common
-  changesets run and the demo data (context `mock`) never does.
+- `mssql` runs Liquibase with the context `common`, so the common changesets run and the demo data (context `mock`)
+  does not, unless `SPRING_LIQUIBASE_CONTEXTS` adds it. Never add it on a shared server.
 - **One SQL for both databases.** The changesets, the SQL stored in the database (widget and record view queries) and
   the SQL in the Java code are written so SQL Server runs them, and H2 runs in its MSSQLServer mode
   (`MODE=MSSQLServer;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE` in every H2 URL) so it runs the same
@@ -189,7 +197,7 @@ assistant's header (*Suggested questions*): add, edit, reorder and remove, then 
 **Vocabulary.** Besides the labels of the builder's sources and fields, the assistant knows other words for them:
 "client" for customers, "security" or "stock" for instruments, "rm" or "advisor" for relationship manager, "mv" for
 market value, and so on. They are in the `synonyms` columns of `ui_widget_source` and `ui_widget_source_field`
-(comma-separated; seeded by `common/data/chat-synonyms.sql`), are sent to your AI endpoint with the sources and
+(comma-separated; seeded by `common/data/widget-builder.sql`), are sent to your AI endpoint with the sources and
 fields, and admins edit them with the pencil (*Vocabulary*). A field or source added to the builder is understood
 by its label at once; add its other words there. As with widgets, that needs widget admin to be on
 (`omega.widgets.admin-enabled`), so in prod they are changed with a Liquibase changeset instead.
@@ -229,21 +237,22 @@ Everything the page shows comes from the database: the schema and all seed data 
 
 | Folder | Contents | Runs in |
 |---|---|---|
-| `common/schema/` | One file per table, numbered in creation order (`08-customer.sql`, `11-holding.sql`, ...): the table with its indexes, child tables and views. The views that total up holdings over several tables (`oi_v_customer_row`, `oi_v_account_row`, `oi_v_portfolio_row`, `oi_v_instrument_row`, `oi_v_customer_sector_row`, `oi_v_concentrated_portfolio`) are in `14-investment-views.sql`, after the tables they read | every environment |
+| `common/schema/` | One file per table, numbered in creation order (`10-customer.sql`, `13-holding.sql`, ...): the table with its indexes, child tables and views. The views that total up holdings over several tables (`oi_v_customer_row`, `oi_v_account_row`, `oi_v_portfolio_row`, `oi_v_instrument_row`, `oi_v_customer_sector_row`, `oi_v_concentrated_portfolio`) are in `16-investment-views.sql`, after the tables they read | every environment |
 | `common/data/` | What production needs: reference data (`segment.sql`, `risk-profile.sql`, ...), settings, the widget catalog, builder options, record views, access roles | every environment |
 | `mock/` | Demo data only (inserts, no tables), each file named `*-mock-data.sql`: instruments, customers, accounts, portfolios, holdings, monthly AUM, the demo users and their default widgets | only with the `mock` context |
 
 The mock includes in `db.changelog-master.yaml` carry `contextFilter: mock`. The `local` profile
-(`application-local.yml`) runs with `spring.liquibase.contexts: mock`; the other profiles set their own name, so
-their databases get the common changesets and no demo data (their users and data come from elsewhere). Each changeset names the path it was first applied under
-(`logicalFilePath:` on its `--changeset` line), so databases created before the files moved are not re-run; keep
-that attribute if a file moves again. A new changeset goes in `common/` (or `mock/` with `contextFilter: mock` on
-its include) and needs no `logicalFilePath`.
+(`application-local.yml`) runs with `spring.liquibase.contexts: mock`; `mssql` runs with `common`, so its databases
+get the common changesets and no demo data (their users and data come from elsewhere).
 
-Each table is created only if it does not exist yet (a precondition; otherwise Liquibase marks it as run), so a
-database made before the schema was split per table keeps its tables. Views are `CREATE OR REPLACE` with
-`runOnChange`: edit a view in its file and it is replaced on the next start. To change a table, add a new changeset
-with an `ALTER TABLE` at the end of that table's file; never edit an applied `CREATE TABLE`.
+**Every file holds the table or the data as it is now; there are no patch files.** A `CREATE TABLE` has all its
+columns, and a data file inserts the final rows. Views are `CREATE OR REPLACE` with `runOnChange`: edit a view in its
+file and it is replaced on the next start.
+- **Until a shared database has been built from these files**, change a table or its data in its own file, and
+  rebuild your local database (`run.bat fresh`, or delete `./data`, for `local`; drop and create `omega_insights` for `mssql`).
+- **Once one has**, Liquibase refuses a changed file (it keeps a checksum of every changeset it ran, and stops with
+  a validation error): a change then goes in a new changeset at the end of the table's or the data's file, e.g. an
+  `ALTER TABLE` or an `UPDATE`.
 
 - **Widgets are rows in `ui_widget`.** Each holds its catalog text, size, visual, value format, and the SQL behind it:
   `data_query` (what it draws) and `detail_query` (the records behind it, which may use `:category`).
@@ -251,7 +260,7 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   and visual names in `ui_widget_visual`. The Java code only runs these queries; to add or change a widget, add a
   changeset with an `INSERT` or `UPDATE`.
 - **Users and access roles.** Every user has an access role (`app_user.access_role`, from the `app_access_role` table).
-  *Admins* (`manage_widgets = TRUE`) may switch widgets on and off, build them and edit them; *business users* only
+  *Admins* (`manage_widgets = 1`) may switch widgets on and off, build them and edit them; *business users* only
   use their dashboards: they see no builder, no *Edit widget* and no switches, and the API answers 403 if they try.
   Both conditions apply: the user is an admin **and** widget admin is on in the environment, so in prod nobody
   manages widgets from the page. The demo admin is Robin Berg (`u-admin`); the other demo users are business users.
@@ -265,10 +274,10 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   (`SessionController` and `CurrentUser`).
 - **Switching widgets on and off.** `ui_widget.enabled` decides whether a widget is live. A disabled widget is hidden
   from the catalog and from every dashboard (its place on a dashboard is kept and comes back when it is re-enabled),
-  and its data endpoints answer 404. Where `omega.widgets.admin-enabled` is on (the `local`, `dev`, `aite` and `test`
-  profiles) the "Add widget" panel shows admins an On/Off switch on every widget. In `preprod` and `prod` it is off
-  (see Profiles); there a widget is released with a changeset, e.g. `UPDATE ui_widget SET enabled = TRUE WHERE widget_id = '...';`.
-  A new widget can be added with `enabled = FALSE`, tested in a test environment by switching it on there, then
+  and its data endpoints answer 404. Where `omega.widgets.admin-enabled` is on (`local`, and `mssql` with
+  `OMEGA_WIDGETS_ADMIN_ENABLED=true`, e.g. dev and test) the "Add widget" panel shows admins an On/Off switch on every
+  widget. Where it is off (prod) a widget is released with a changeset, e.g. `UPDATE ui_widget SET enabled = 1 WHERE widget_id = '...';`.
+  A new widget can be added with `enabled = 0`, tested in a test environment by switching it on there, then
   released to prod with that changeset.
 - **Custom widgets (widget builder).** For admins, where widget admin is on, the header has a *Widget builder* button. It opens
   a page where you pick the records (a source), how to show them (number, bars, donut, treemap, trend, table), what to
@@ -294,8 +303,7 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   (*Add widget*, the assistant's *Pin* and the builder's *Add* put widgets on the open screen); double-click a tab, or
   use the *…* menu, to rename it; the menu also moves a screen left or right and deletes it (not the last one).
   *Reset layout* resets the open screen to the role template. Screens are in `app_dashboard_screen`, and each
-  `app_dashboard_widget` row has a `screen_id`. A database from before screens gets one screen per user, "My dashboard",
-  holding the widgets they had (`common/schema/26-dashboard-screen.sql`).
+  `app_dashboard_widget` row has a `screen_id` (`common/schema/26-app-user.sql`).
 - **Table columns.** In every table (table widgets, the records behind a chart, record views) drag the right edge
   of a column header to widen or narrow that column; double-click the edge to fit the column to its content, or
   focus it and use the arrow keys (Enter fits). Text that no longer fits ends in "…" and shows whole on hover. The
@@ -338,11 +346,13 @@ with an `ALTER TABLE` at the end of that table's file; never edit an applied `CR
   (good, warning, critical), with the names the widget editor shows; widgets, columns, builder fields and status
   bands refer to them. A new code also needs drawing on the page (`lib/format.ts`, the status colours and icons).
   Databases made before these tables existed keep their old check lists of the same codes alongside.
-- **Changing seed data:** Liquibase runs each changeset once, so do not edit an applied file; add a new changeset
-  (a new file included in the master changelog). Or, on a dev machine, edit the file and delete the database.
+- **Changing seed data:** edit the data's own file and rebuild your database, as long as no shared database has
+  been built; after that, add a new changeset at the end of the file (see above).
 
 The database is an H2 file in `data/` under the folder the API runs from (`api/data/` with `spring-boot:run`).
-Delete that folder to rebuild it from the changelog and reset every dashboard.
+To rebuild it from the changelog and reset every dashboard, start with `run.bat fresh` (or `run.bat start fresh`,
+`run.bat dev fresh`; it sets `OMEGA_DB_RECREATE=true`, which drops everything in the H2 database before Liquibase runs),
+or delete that folder. `OMEGA_DB_RECREATE` works only on H2: on SQL Server the app refuses to start with it.
 The H2 console is at http://localhost:8080/h2-console (JDBC URL `jdbc:h2:file:./data/omega-insights;AUTO_SERVER=TRUE;MODE=MSSQLServer;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE`, user `sa`).
 
 ## Tests
@@ -373,7 +383,7 @@ cd web && npm run e2e           # end-to-end tests (Playwright) in Chromium agai
 - **Database**: all tests run on H2 in its MSSQLServer mode; SQL Server is used only by the running application.
   H2 accepts some SQL that SQL Server refuses (`TRUE`, `||`, a bare `WHERE enabled`), so `SqlServerSqlTests` reads
   all SQL (changesets, the queries stored in them, the SQL in the Java code) and fails on such patterns with file and
-  line; the rules are in [AGENTS.md](AGENTS.md). Try a larger SQL change on SQL Server (`local-mssql`) as well.
+  line; the rules are in [AGENTS.md](AGENTS.md). Try a larger SQL change on SQL Server (`mssql`) as well.
 - **In the Maven build**: lint (`npm run lint`: oxlint, the container-id check of [AGENTS.md](AGENTS.md) and a check
   that `.github/copilot-instructions.md` is a copy of it) and the unit tests run in every build of `web`, after `npm run build` (so `./mvnw test` alone
   does not run them, as it runs no npm). The end-to-end tests run only with `-Pe2e`, in the `api` module's

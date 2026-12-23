@@ -16,7 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** A database built as in prod: the common changesets only, no mock data. */
 @SpringBootTest(properties = {
-        "spring.liquibase.contexts=prod",
+        "spring.liquibase.contexts=common",
         "omega.test.database=omega_prod_changelog"})
 @AutoConfigureMockMvc
 class ProdChangelogTests {
@@ -38,8 +38,8 @@ class ProdChangelogTests {
             assertThat(count(table)).as(table).isZero();
         }
         assertThat(jdbc.queryForList("SELECT DISTINCT FILENAME FROM DATABASECHANGELOG", String.class))
-                .noneMatch(f -> f.contains("/mock/"))
-                .doesNotContain("db/changelog/data/customer.sql", "db/changelog/data/app-user.sql");
+                .isNotEmpty()
+                .noneMatch(f -> f.contains("/mock/"));
     }
 
     @Test
@@ -50,9 +50,6 @@ class ProdChangelogTests {
                 "ui_widget_source_field", "ui_record_view", "app_access_role", "ui_value_format", "ui_kpi_status"}) {
             assertThat(count(table)).as(table).isPositive();
         }
-        // Changesets keep the path they were first applied under, wherever the file lives now.
-        assertThat(jdbc.queryForObject("SELECT FILENAME FROM DATABASECHANGELOG WHERE ID = 'data-segment'",
-                String.class)).isEqualTo("db/changelog/data/segment.sql");
     }
 
     @Test

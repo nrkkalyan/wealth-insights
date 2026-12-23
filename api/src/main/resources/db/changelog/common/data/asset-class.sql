@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-asset-class logicalFilePath:db/changelog/data/asset-class.sql
+--changeset omega-insights:data-asset-class
 --comment: Instrument asset classes
 INSERT INTO oi_asset_class (code, sort_order) VALUES
     ('Equity', 10),

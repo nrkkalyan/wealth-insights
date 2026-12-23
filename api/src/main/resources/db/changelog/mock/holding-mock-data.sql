@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-holding logicalFilePath:db/changelog/data/holding.sql
+--changeset omega-insights:data-holding
 --comment: Positions in each portfolio; market values in the reporting currency
 INSERT INTO oi_holding (holding_id, portfolio_id, instrument_id, quantity, avg_cost, market_value, unrealized_pnl) VALUES
     ('HLD-000001', 'PRT-00001', 'INS-031', 3051, 0.87, 3051, 397),

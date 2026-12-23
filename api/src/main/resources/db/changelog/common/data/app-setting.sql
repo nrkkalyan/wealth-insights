@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset omega-insights:data-app-setting logicalFilePath:db/changelog/data/app-setting.sql
+--changeset omega-insights:data-app-setting
 --comment: Application settings; public_value TRUE ones are sent to the web page
 INSERT INTO app_setting (setting_key, setting_value, public_value, description) VALUES
     ('app.name',                 'Omega Insights', 1,  'Name shown in the header and the browser tab'),
